@@ -4,6 +4,10 @@ import path from 'node:path'
 import { afterAll } from 'vitest'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
 
+// A path below a root: not empty, not absolute, no `..` segment. Internal:
+// the option checks of the suites share it; the entry point does not export it.
+export const isRelative = (value) => typeof value === 'string' && value !== '' && !path.isAbsolute(value) && !value.split(/[\\/]/).includes('..')
+
 // Every dir `tempDir` creates in this test file, removed once the file is
 // done: after all its tests rather than after each, because suites create
 // their site once in `beforeAll` and read it in several tests.

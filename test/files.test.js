@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { listFiles, tempDir, writeFiles } from '../src/files.js'
+import { isRelative, listFiles, tempDir, writeFiles } from '../src/files.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const VITEST = path.join(ROOT, 'node_modules', 'vitest', 'vitest.mjs')
@@ -138,5 +138,19 @@ describe('listFiles', () => {
 
         expect(() => listFiles(root, '.html')).toThrow(/array like \['\.html', '\.css'\], got "\.html"/)
         expect(() => listFiles(root, ['html'])).toThrow(/got \["html"\]/)
+    })
+})
+
+describe('isRelative', () => {
+    it('accepts a path below a root', () => {
+        for (const value of ['views/a.pug', 'a.css', 'assets/css/theme.css']) expect(isRelative(value), value).toBe(true)
+    })
+
+    it('refuses an empty, absolute, parent or non-string path', () => {
+        for (const value of ['', '/abs/a.pug', '../a.pug', 'a/../../b', 'a\\..\\b', null, 1]) expect(isRelative(value), String(value)).toBe(false)
+    })
+
+    it('is not exported from the entry point', async () => {
+        expect(await import('../src/index.js')).not.toHaveProperty('isRelative')
     })
 })

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
-import { listFiles } from './files.js'
+import { isRelative, listFiles } from './files.js'
 import { makeSite } from './site.js'
 
 // What a user's edited copy holds before a run: a publish that keeps it
@@ -18,8 +18,6 @@ const PROJECT_FILES = Object.freeze({ 'pages/index.md': '# Home\n' })
 // Turns `project()` into a folder with a package.json and nothing else
 // Nera needs.
 const NOT_A_PROJECT = Object.freeze({ 'config/app.yaml': null, views: null, pages: null })
-
-const isRelative = (value) => typeof value === 'string' && value !== '' && !path.isAbsolute(value) && !value.split(/[\\/]/).includes('..')
 
 /**
  * Check the options once, so every case can trust them, and resolve the
