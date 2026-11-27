@@ -47,7 +47,7 @@
     ],
     "peerDependencies": {
         "@nera-static/core": "^4.15.0",
-        "@nera-static/nera": "^1.6.0",
+        "@nera-static/nera": "^1.11.0",
         "vitest": "^5.0.0"
     },
     "peerDependenciesMeta": {
