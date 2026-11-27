@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-11-27
+
+### Added
+
+-   First release: the shared test helpers, test suites and canonical vitest config of the Nera repos, as a devDependency. Three entry points: `@nera-static/test-utils` (helpers and `publishTemplateSuite`), `@nera-static/test-utils/theme` (fixture builds and the theme suites) and `@nera-static/test-utils/vitest` (the preset). ESM, Node.js 22.12.0 or later.
+-   Peer dependencies: `vitest` `^5.0.0`; `@nera-static/core` `^4.15.0` and `@nera-static/nera` `^1.11.0`, both optional and only resolved by the helpers that need them, with an install hint when they are missing. One runtime dependency, `cheerio`, for `$` and `jsonLd`.
+-   `neraConfig(test)` and `CANONICAL_TEST`: the canonical vitest `test` block (`include: ['test/**/*.test.js']`, `environment: 'node'`, `restoreMocks`, `unstubEnvs`, `unstubGlobals`), the caller's keys merged over it.
+-   File helpers: `tempDir(prefix)` (realpath'd, removed after the test file), `writeFiles(root, files)` (`null` removes, paths outside `root` refused), `listFiles(dir, extensions?)`, `captureConsole(method)`.
+-   YAML helpers on core's own `yaml` package: `parseYaml(text)`, `loadYaml(file)` and `frontmatter(file)`, which finds and parses a page's frontmatter with core's options.
+-   Site helpers: `makeSite({ files, plugins })` (a temp site with a `package.json`, `config/app.yaml` and layout, plugins under test as local plugins), `folders(root)`, `buildSite(root)` (core's `run()` from inside the site → `{ warnings, logs }`), `useSiteCwd(files)` for hook unit tests, `readPublic(root, rel)`.
+-   HTML readers: `pages`, `page`, `countTags`, `tags`, `attr`, `elementByClass`, `stripTags`, `$` (cheerio) and `jsonLd`; WCAG 2.2 `luminance(hex)` and `contrast(a, b)`.
+-   CLI helpers: `nera(cwd, args, { root })` → `{ code, stdout, stderr }` with the installed CLI, `scaffoldStarter(repoRoot, name, args)`, `expectCleanBuild(site)` (build, check and validate clean, text and JSON, stdout and stderr) and `STRICT_VALIDATE`.
+-   `publishTemplateSuite({ root, pluginName, templates, assets, bin })`: five cases for a plugin's `publish-template` bin (publishes every template, skips existing ones, overwrites with `--force`, refuses outside a Nera project, publishes into `theme/` on a themed site), plus three per asset.
+-   Theme fixture builds: `mirrorFixture`, `appendYaml`, `buildVariants` (in parallel, or from a warmed image cache) and `themeGlobalSetup` → `{ setup, teardown }`.
+-   Theme suites driven by a per-theme options object: `contractSuite`, `overrideSuite`, `couplingSuite`, `pluginClassesSuite`, `subdirectorySuite` and `tokensSuite`. Every failing case names the file, the offending value and what to change.
