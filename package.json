@@ -1,0 +1,67 @@
+{
+    "name": "@nera-static/test-utils",
+    "version": "1.0.0",
+    "description": "Shared test helpers, test suites and the canonical vitest preset for Nera plugins, themes, starters and tools.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.js",
+        "./theme": "./src/theme/index.js",
+        "./vitest": "./src/vitest.js",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "src",
+        "CHANGELOG.md"
+    ],
+    "scripts": {
+        "lint": "eslint .",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "prepare": "husky"
+    },
+    "keywords": [
+        "nera",
+        "static-site-generator",
+        "testing",
+        "vitest",
+        "test-helpers"
+    ],
+    "author": "Michael Becker",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/seebaermichi/nera-test-utils.git"
+    },
+    "bugs": {
+        "url": "https://github.com/seebaermichi/nera-test-utils/issues"
+    },
+    "homepage": "https://github.com/seebaermichi/nera-test-utils#readme",
+    "publishConfig": {
+        "access": "public"
+    },
+    "engines": {
+        "node": ">=22.12.0"
+    },
+    "sideEffects": false,
+    "peerDependencies": {
+        "@nera-static/core": "^4.15.0",
+        "@nera-static/nera": "^1.6.0",
+        "vitest": "^5.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@nera-static/core": {
+            "optional": true
+        },
+        "@nera-static/nera": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@nera-static/core": "^4.19.1",
+        "@nera-static/nera": "^1.30.0",
+        "@nera-static/plugin-utils": "^1.6.1",
+        "eslint": "^10.16.0",
+        "husky": "^9.1.7",
+        "vitest": "^5.1.2"
+    }
+}
