@@ -107,6 +107,7 @@ describe('writeFiles', () => {
         expect(() => writeFiles('site', {})).toThrow(/absolute root dir, got "site"/)
         expect(() => writeFiles(root, null)).toThrow(/expects an object/)
         expect(() => writeFiles(root, [['a', 'b']])).toThrow(/expects an object/)
+        expect(() => writeFiles(root, new Map([['a.txt', 'a']]))).toThrow(/expects an object/)
         expect(() => writeFiles(root, { 'a.json': { a: 1 } })).toThrow(/content of "a\.json" is object.*string, a Buffer, or null/)
     })
 })

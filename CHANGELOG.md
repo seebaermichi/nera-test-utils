@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 -   First release: the shared test helpers, test suites and canonical vitest config of the Nera repos, as a devDependency. Three entry points: `@nera-static/test-utils` (helpers and `publishTemplateSuite`), `@nera-static/test-utils/theme` (fixture builds and the theme suites) and `@nera-static/test-utils/vitest` (the preset). ESM, Node.js 22.12.0 or later.
--   Peer dependencies: `vitest` `^5.0.0`; `@nera-static/core` `^4.15.0` and `@nera-static/nera` `^1.11.0`, both optional and only resolved by the helpers that need them, with an install hint when they are missing. One runtime dependency, `cheerio`, for `$` and `jsonLd`.
+-   Peer dependencies: `vitest` `^5.0.0`; `@nera-static/core` `^4.15.0` and `@nera-static/nera` `^1.11.0`, both optional and only resolved by the helpers that need them, with an install hint when they are missing. Two runtime dependencies: `cheerio`, for `$` and `jsonLd`, and `@nera-static/plugin-utils` `^1.8.0`, for `isPlainObject` and `escapeRegExp` in the option checks.
 -   `neraConfig(test)` and `CANONICAL_TEST`: the canonical vitest `test` block (`include: ['test/**/*.test.js']`, `environment: 'node'`, `restoreMocks`, `unstubEnvs`, `unstubGlobals`), the caller's keys merged over it.
 -   File helpers: `tempDir(prefix)` (realpath'd, removed after the test file), `writeFiles(root, files)` (`null` removes, paths outside `root` refused), `listFiles(dir, extensions?)`, `captureConsole(method)`.
 -   YAML helpers on core's own `yaml` package: `parseYaml(text)`, `loadYaml(file)` and `frontmatter(file)`, which finds and parses a page's frontmatter with core's options.

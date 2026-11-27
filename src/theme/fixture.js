@@ -9,6 +9,7 @@
 // repo, and the fixture's own `public/` is never touched.
 import fs from 'node:fs'
 import path from 'node:path'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { tempDir } from '../files.js'
 import { nera } from '../cli.js'
 
@@ -18,8 +19,6 @@ const NOT_COPIED = new Set(['public', 'node_modules', '.nera-cache'])
 // in its assets: every mirror's build writes its own, or none.
 const SEARCH_INDEX = /^theme\/assets\/search-index[^/]*\.json$/
 const CACHE = '.nera-cache'
-
-const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 function checkRoot(helper, root) {
     if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {

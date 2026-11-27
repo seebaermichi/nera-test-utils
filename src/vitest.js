@@ -1,3 +1,4 @@
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { defineConfig } from 'vitest/config'
 
 /**
@@ -12,6 +13,14 @@ export const CANONICAL_TEST = Object.freeze({
     unstubGlobals: true,
 })
 
+// What a value that is not a plain object is, for the error message.
+function kindOf(value) {
+    if (value === null) return 'null'
+    if (Array.isArray(value)) return 'an array'
+    if (typeof value === 'object') return `a ${value.constructor?.name ?? 'object'} instance`
+    return typeof value
+}
+
 /**
  * Build a repo's vitest config from the canonical `test` block.
  *
@@ -24,9 +33,9 @@ export const CANONICAL_TEST = Object.freeze({
  * @returns {import('vitest/config').UserConfig}
  */
 export function neraConfig(test = {}) {
-    if (test === null || typeof test !== 'object' || Array.isArray(test)) {
+    if (!isPlainObject(test)) {
         throw new TypeError(
-            `neraConfig(test) expects a plain object of vitest "test" options, got ${Array.isArray(test) ? 'an array' : typeof test === 'object' ? 'null' : typeof test}. Pass e.g. neraConfig({ testTimeout: 30000 }) or call neraConfig() with no argument.`,
+            `neraConfig(test) expects a plain object of vitest "test" options, got ${kindOf(test)}. Pass e.g. neraConfig({ testTimeout: 30000 }) or call neraConfig() with no argument.`,
         )
     }
 

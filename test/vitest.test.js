@@ -48,6 +48,7 @@ describe('neraConfig', () => {
         expect(() => neraConfig(null)).toThrow(/expects a plain object.*got null/)
         expect(() => neraConfig(['x'])).toThrow(/got an array/)
         expect(() => neraConfig('x')).toThrow(/got string.*neraConfig\(\{ testTimeout/)
+        expect(() => neraConfig(new Map())).toThrow(/got a Map instance/)
     })
 
     it('is what this repo uses as its own config', async () => {

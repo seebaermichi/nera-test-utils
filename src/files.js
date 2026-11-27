@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll } from 'vitest'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 
 // Every dir `tempDir` creates in this test file, removed once the file is
 // done: after all its tests rather than after each, because suites create
@@ -64,7 +65,7 @@ export function writeFiles(root, files) {
             `writeFiles(root, files) expects an absolute root dir, got ${JSON.stringify(root)}. Pass the dir tempDir() returned.`,
         )
     }
-    if (files === null || typeof files !== 'object' || Array.isArray(files)) {
+    if (!isPlainObject(files)) {
         throw new TypeError(
             'writeFiles(root, files) expects an object of { \'relative/path\': content | null }, e.g. { \'config/app.yaml\': \'name: Test\\n\' }.',
         )

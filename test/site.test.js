@@ -100,6 +100,13 @@ describe('makeSite', () => {
     it('refuses files or plugins that are not an object', () => {
         expect(() => makeSite({ files: ['pages/index.md'] })).toThrow(/expects files as an object/)
         expect(() => makeSite({ plugins: 'sitemap' })).toThrow(/expects an object of \{ name: entryFile \}/)
+        expect(() => makeSite({ files: new Map([['pages/index.md', '# Home\n']]) })).toThrow(/expects files as an object/)
+    })
+
+    it('accepts files without a prototype, as plugin-utils\' isPlainObject does', () => {
+        const files = Object.assign(Object.create(null), { 'pages/index.md': '# Home\n' })
+
+        expect(fs.readFileSync(path.join(makeSite({ files }), 'pages/index.md'), 'utf-8')).toBe('# Home\n')
     })
 
     it('refuses a plugin name with a path separator, a relative entry and a missing entry', () => {

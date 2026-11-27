@@ -30,7 +30,7 @@ npm install --save-dev @nera-static/nera   # nera(), scaffoldStarter, expectClea
 
 No module imports core or the CLI when it is loaded: a helper that needs one resolves it on its first call, from where npm installed it beside this package, and names the install command when it is missing. The YAML helpers use **core's own `yaml` package**, so a test parses exactly as the build does.
 
-The one runtime dependency is [`cheerio`](https://cheerio.js.org/), for `$` and `jsonLd`: they need a real HTML parser (attributes in any order, nested markup), which the regular-expression readers below deliberately are not.
+Two runtime dependencies: [`cheerio`](https://cheerio.js.org/), for `$` and `jsonLd`, because they need a real HTML parser (attributes in any order, nested markup), which the regular-expression readers below deliberately are not; and [`@nera-static/plugin-utils`](https://www.npmjs.com/package/@nera-static/plugin-utils) `^1.8.0`, whose `isPlainObject` and `escapeRegExp` the option checks and suites use, so the fleet's generic helpers exist once. An option documented as an object must be a plain one (a literal, parsed YAML or `Object.create(null)`); a `Map` or a class instance throws like any other wrong value.
 
 Requires Node.js 22.12.0 or later, like `@nera-static/core`, `@nera-static/nera` and `@nera-static/validate`. ESM only.
 

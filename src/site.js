@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { vi } from 'vitest'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { resolveCore } from './core.js'
 import { listFiles, tempDir, writeFiles } from './files.js'
 
@@ -13,8 +14,6 @@ const DEFAULT_FILES = Object.freeze({
     'config/app.yaml': 'name: Demo\nlang: en\norigin: https://example.com/\n',
     'views/layout.pug': 'doctype html\nhtml\n  body\n    main!= content',
 })
-
-const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /**
  * The `folders` core's `run()` takes for the site at `root`, as `nera build`

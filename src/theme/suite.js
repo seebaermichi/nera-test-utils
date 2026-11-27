@@ -4,14 +4,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { escapeRegExp } from '@nera-static/plugin-utils/html'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { pages } from '../html.js'
 
-export const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+// Re-exported for the suites, so each imports its helpers from one place.
+export { escapeRegExp, isPlainObject }
 
 // A path below a root: not empty, not absolute, no `..` segment.
 export const isRelative = (value) => typeof value === 'string' && value !== '' && !path.isAbsolute(value) && !value.split(/[\\/]/).includes('..')
-
-export const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * Refuse a build output path that is not absolute: it is the `public` of a

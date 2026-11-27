@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { listFiles } from './files.js'
 import { makeSite } from './site.js'
 
@@ -18,7 +19,6 @@ const PROJECT_FILES = Object.freeze({ 'pages/index.md': '# Home\n' })
 // Nera needs.
 const NOT_A_PROJECT = Object.freeze({ 'config/app.yaml': null, views: null, pages: null })
 
-const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const isRelative = (value) => typeof value === 'string' && value !== '' && !path.isAbsolute(value) && !value.split(/[\\/]/).includes('..')
 
 /**
