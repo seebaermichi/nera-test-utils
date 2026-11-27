@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import { resolveCore } from './core.js'
 
 // Core's frontmatter options (`@nera-static/core` src/core.js,
 // FRONTMATTER_OPTIONS): unquoted dates become Date objects, `<<` merge keys
@@ -25,16 +26,7 @@ const FRONTMATTER_OPTIONS = Object.freeze({
  * @returns {typeof import('yaml')}
  */
 export function loadCoreYaml(from = import.meta.url) {
-    let corePath
-    try {
-        corePath = createRequire(from).resolve('@nera-static/core')
-    } catch (err) {
-        if (err.code !== 'MODULE_NOT_FOUND') throw err
-        throw new Error(
-            'parseYaml, loadYaml and frontmatter parse with the yaml package of @nera-static/core, which is not installed. Add it as a devDependency: npm install --save-dev @nera-static/core',
-            { cause: err },
-        )
-    }
+    const corePath = resolveCore('parseYaml, loadYaml and frontmatter parse with the yaml package of', from)
     return createRequire(corePath)('yaml')
 }
 

@@ -65,5 +65,8 @@
         "eslint": "^10.16.0",
         "husky": "^9.1.7",
         "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "cheerio": "^1.2.0"
     }
 }
