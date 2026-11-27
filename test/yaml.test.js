@@ -91,7 +91,7 @@ describe('frontmatter', () => {
         expect(meta).toEqual(coreFrontmatter(source))
     })
 
-    it('finds the block as core does: CRLF, a lone CR, no frontmatter, an empty or unclosed block', () => {
+    it('finds the block as core does: CRLF, a lone CR, a BOM, no frontmatter, an empty or unclosed block', () => {
         const sources = [
             '---\r\ntitle: Windows\r\n---\r\n# Body\r\n',
             '---\rtitle: Old Mac\r---\r# Body\r',
@@ -100,6 +100,7 @@ describe('frontmatter', () => {
             '---\n---\n# Empty\n',
             '---\ntitle: Unclosed\nlang: de\n',
             '---\ntitle: Body rule\n---\n\n---\n\nafter: rule\n',
+            '\uFEFF---\ntitle: BOM\n---\n',
         ]
 
         for (const source of sources) {
@@ -109,6 +110,7 @@ describe('frontmatter', () => {
         expect(frontmatter(page(sources[1]))).toEqual({ title: 'Old Mac' })
         expect(frontmatter(page(sources[2]))).toEqual({})
         expect(frontmatter(page(sources[5]))).toEqual({ title: 'Unclosed', lang: 'de' })
+        expect(frontmatter(page(sources[7]))).toEqual({})
     })
 
     it('names the page in a parse error', () => {

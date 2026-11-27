@@ -1,17 +1,7 @@
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import { FRONTMATTER_OPTIONS, splitFrontmatter } from '@nera-static/plugin-utils/frontmatter'
 import { resolveCore } from './core.js'
-
-// Core's frontmatter options (`@nera-static/core` src/core.js,
-// FRONTMATTER_OPTIONS): unquoted dates become Date objects, `<<` merge keys
-// work and a repeated key takes the last value. Core does not export them, so
-// test/yaml.test.js checks this copy against what core's getPagesData parses.
-const FRONTMATTER_OPTIONS = Object.freeze({
-    schema: 'core',
-    customTags: Object.freeze(['timestamp']),
-    merge: true,
-    uniqueKeys: false,
-})
 
 /**
  * Load the `yaml` package core itself depends on, resolved from core's own
@@ -66,20 +56,19 @@ export function loadYaml(file) {
 /**
  * A page's frontmatter, found and parsed as core does: the block between a
  * `---` first line and the next `---` line (or the end of the file), with
- * core's options, so YAML dates become Date objects.
+ * core's options, so YAML dates become Date objects. Fence rule and options
+ * are plugin-utils' (`splitFrontmatter`, `FRONTMATTER_OPTIONS`), the parser
+ * is core's own `yaml`.
  *
  * @param {string} file path of the Markdown page
  * @returns {Record<string, unknown>} the frontmatter, `{}` when the page has none
  */
 export function frontmatter(file) {
-    // Line breaks as markdown-it normalises them for core: \r\n, \r or \n.
-    const lines = fs.readFileSync(file, 'utf-8').split(/\r\n?|\n/)
-    if (lines[0] !== '---') return {}
+    const split = splitFrontmatter(fs.readFileSync(file, 'utf-8'))
+    if (!split) return {}
 
-    const end = lines.indexOf('---', 1)
-    const block = lines.slice(1, end === -1 ? lines.length : end).join('\n')
     try {
-        return coreYaml().parse(block, FRONTMATTER_OPTIONS) || {}
+        return coreYaml().parse(split.yamlText, FRONTMATTER_OPTIONS) || {}
     } catch (err) {
         throw new Error(`frontmatter: the frontmatter of ${file} is not valid YAML: ${err.message}`, { cause: err })
     }
