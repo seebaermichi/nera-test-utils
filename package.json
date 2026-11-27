@@ -42,7 +42,9 @@
     "engines": {
         "node": ">=22.12.0"
     },
-    "sideEffects": false,
+    "sideEffects": [
+        "./src/files.js"
+    ],
     "peerDependencies": {
         "@nera-static/core": "^4.15.0",
         "@nera-static/nera": "^1.6.0",
