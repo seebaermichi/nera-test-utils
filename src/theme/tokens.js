@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadYaml } from '../yaml.js'
-import { checkPublicOption, escapeRegExp, isPlainObject, isRelative, readPages, registerCases } from './suite.js'
+import { checkPublicOption, checkRootOption, escapeRegExp, isPlainObject, isRelative, readPages, readText, registerCases } from './suite.js'
 
 const isScalar = (value) => typeof value === 'string' || typeof value === 'number'
 // `group.name` of a token, as config/theme.yaml nests it under `tokens:`.
@@ -25,9 +25,7 @@ function checkToken(option, value, needsBrace) {
 }
 
 function normalize({ root, defaults, overrides, prefix, override, injected, config = 'config/theme.yaml', css = 'assets/css/theme.css', ignoreLocals = ['--nera-'] } = {}) {
-    if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {
-        throw new TypeError(`tokensSuite({ root }) expects the absolute path of the theme repo, got ${JSON.stringify(root)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`)
-    }
+    checkRootOption('tokensSuite', root)
     checkPublicOption('tokensSuite({ defaults })', defaults, 'builds.default.public')
     checkPublicOption('tokensSuite({ overrides })', overrides, 'builds.overrides.public')
     if (typeof prefix !== 'string' || !/^--[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(prefix)) {
@@ -138,8 +136,7 @@ function dropsInjected({ overrides, injected, property }) {
     return problems
 }
 
-const readCss = ({ css, root }) =>
-    fs.existsSync(css) ? { text: fs.readFileSync(css, 'utf-8'), problems: [] } : { text: '', problems: [`${css} does not exist. Pass the theme's stylesheet as { css } relative to ${root}, or css: null to skip the stylesheet cases.`] }
+const readCss = ({ css, root }) => readText(css, `Pass the theme's stylesheet as { css } relative to ${root}, or css: null to skip the stylesheet cases.`)
 
 /**
  * Case: the stylesheet reads every token as `var(<prop>, <its default>)`,

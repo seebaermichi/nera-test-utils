@@ -69,6 +69,60 @@ export function readPages(publicDir, build) {
 }
 
 /**
+ * Refuse a theme repo root that is not an absolute, existing dir.
+ *
+ * @param {string} suite the suite's name, e.g. `'contractSuite'`
+ * @param {unknown} root
+ */
+export function checkRootOption(suite, root) {
+    if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {
+        throw new TypeError(`${suite}({ root }) expects the absolute path of the theme repo, got ${JSON.stringify(root)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`)
+    }
+}
+
+/**
+ * Refuse a list option that is not an array of class names (`allowEmpty`
+ * false: not empty either).
+ *
+ * @param {string} option the option as the caller writes it, e.g. `'contractSuite({ classes })'`
+ * @param {unknown} value
+ * @param {boolean} [allowEmpty]
+ */
+export function checkClassList(option, value, allowEmpty = true) {
+    if (!Array.isArray(value) || (!allowEmpty && value.length === 0) || !value.every(isClassName)) {
+        throw new TypeError(`${option} expects ${allowEmpty ? 'an' : 'a non-empty'} array of class names such as ['site-footer', 'post__title'], got ${JSON.stringify(value)}.`)
+    }
+}
+
+/**
+ * The text of a file the suite reads, or the problem that it is missing:
+ * a red case, not a crash.
+ *
+ * @param {string} file absolute path
+ * @param {string} fix what to do when it is missing, e.g. `'Pass the theme\'s stylesheet as { css }.'`
+ * @returns {{ text: string, problems: string[] }}
+ */
+export const readText = (file, fix) =>
+    fs.existsSync(file) ? { text: fs.readFileSync(file, 'utf-8'), problems: [] } : { text: '', problems: [`${file} does not exist. ${fix}`] }
+
+/**
+ * A class name written in Pug source: after `.` (the `.name` shorthand) or
+ * inside a quoted string, not followed by more of a name.
+ *
+ * @param {string} className
+ * @returns {RegExp}
+ */
+export const classInSource = (className) => new RegExp(`(\\.|'|")${escapeRegExp(className)}(?![\\w-])`)
+
+/**
+ * A class selector `.name` in a stylesheet, not followed by more of a name.
+ *
+ * @param {string} className
+ * @returns {RegExp}
+ */
+export const classSelector = (className) => new RegExp(`\\.${escapeRegExp(className)}(?![\\w-])`)
+
+/**
  * Where the first element with `className` among its classes starts in
  * `html`, or -1.
  *
