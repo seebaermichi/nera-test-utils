@@ -101,6 +101,17 @@ describe('writeFiles', () => {
         expect(fs.readdirSync(sibling)).toEqual([])
     })
 
+    it('writes a name that starts with two dots, which is no `..` segment', () => {
+        const root = tempDir('nera-files-')
+
+        writeFiles(root, { '..cache/a.js': 'a', 'b/..c': 'c' })
+
+        expect(fs.readFileSync(path.join(root, '..cache/a.js'), 'utf-8')).toBe('a')
+        expect(fs.readFileSync(path.join(root, 'b/..c'), 'utf-8')).toBe('c')
+        expect(() => writeFiles(root, { '../x': 'x' })).toThrow(/points outside/)
+        expect(() => writeFiles(root, { 'b/../../x': 'x' })).toThrow(/points outside/)
+    })
+
     it('rejects a relative root, a non-object map and other content types', () => {
         const root = tempDir('nera-files-')
 

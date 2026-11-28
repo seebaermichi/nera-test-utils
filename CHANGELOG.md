@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-11-28
+
+### Fixed
+
+-   `writeFiles` writes a path whose name starts with two dots (`..cache/a.js`, `b/..c`): it refused it as "outside the root" because it checked the relative path's first two characters instead of its first segment. A `..` segment that leaves the root is still refused. The check is plugin-utils' `isInside`.
+
 ## [1.0.1] - 2026-11-27
 
 ### Changed

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll } from 'vitest'
+import { isInside } from '@nera-static/plugin-utils/urls'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
 
 // A path below a root: not empty, not absolute, no `..` segment. Internal:
@@ -77,8 +78,7 @@ export function writeFiles(root, files) {
 
     for (const [rel, content] of Object.entries(files)) {
         const file = path.resolve(root, rel)
-        const inside = path.relative(root, file)
-        if (inside === '' || inside.startsWith('..') || path.isAbsolute(inside)) {
+        if (!isInside(root, file, { self: false })) {
             throw new Error(
                 `writeFiles: "${rel}" points outside ${root}. Use a path relative to the root, without "..".`,
             )
