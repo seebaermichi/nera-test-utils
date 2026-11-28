@@ -37,25 +37,56 @@ const UNCLEAN_LOG = /warn|⚠|❌|deprecat|Views folder not found/i
 
 const isDir = (dir) => typeof dir === 'string' && path.isAbsolute(dir) && fs.existsSync(dir) && fs.statSync(dir).isDirectory()
 
+const CLI_PACKAGE = '@nera-static/nera'
+
 /**
- * The bin file of the `@nera-static/nera` installed for `root`: the first
- * `node_modules/@nera-static/nera` from `root` upwards, as Node resolves a
- * package, read without importing it.
+ * The name in `dir`'s own `package.json`, or null when it has none or the
+ * file is missing or not JSON: only the CLI repo's identity is read here,
+ * and a site's broken manifest is its build's business, not this check's.
+ *
+ * @param {string} dir the dir whose `package.json` to read
+ * @returns {string | null}
+ */
+function packageName(dir) {
+    try {
+        const { name } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf-8'))
+        return typeof name === 'string' ? name : null
+    } catch {
+        return null
+    }
+}
+
+/**
+ * The absolute bin file the `@nera-static/nera` manifest at `manifest`
+ * names, with `hint` saying how to repair a manifest that names none.
+ *
+ * @param {string} manifest absolute path of the package's `package.json`
+ * @param {string} hint the repair the error names
+ * @returns {string}
+ */
+function binOf(manifest, hint) {
+    const { bin } = JSON.parse(fs.readFileSync(manifest, 'utf-8'))
+    const file = typeof bin === 'string' ? bin : bin?.nera
+    if (typeof file !== 'string') throw new Error(`nera(): ${manifest} names no "nera" bin. ${hint}`)
+    return path.join(path.dirname(manifest), file)
+}
+
+/**
+ * The bin file of the `@nera-static/nera` for `root`: `root`'s own bin when
+ * `root` is the CLI repo itself (its `package.json` is `@nera-static/nera`),
+ * else the first `node_modules/@nera-static/nera` from `root` upwards, as
+ * Node resolves a package, read without importing it.
  *
  * @param {string} root the dir to resolve from
  * @returns {string} absolute path of the CLI's bin file
  */
 function resolveCli(root) {
+    if (packageName(root) === CLI_PACKAGE) {
+        return binOf(path.join(root, 'package.json'), 'Add it to the package\'s bin field: "bin": { "nera": "bin/nera.js" }')
+    }
     for (let dir = root; ; dir = path.dirname(dir)) {
         const manifest = path.join(dir, 'node_modules', '@nera-static', 'nera', 'package.json')
-        if (fs.existsSync(manifest)) {
-            const { bin } = JSON.parse(fs.readFileSync(manifest, 'utf-8'))
-            const file = typeof bin === 'string' ? bin : bin?.nera
-            if (typeof file !== 'string') {
-                throw new Error(`nera(): ${manifest} names no "nera" bin. Reinstall it: npm install --save-dev @nera-static/nera`)
-            }
-            return path.join(path.dirname(manifest), file)
-        }
+        if (fs.existsSync(manifest)) return binOf(manifest, 'Reinstall it: npm install --save-dev @nera-static/nera')
         if (path.dirname(dir) === dir) break
     }
     throw new Error(
@@ -71,6 +102,8 @@ function resolveCli(root) {
  * The CLI is the one installed for `root` (by default `cwd`), found from
  * there upwards as Node resolves a package. Pass the repo root when `cwd`
  * has no `node_modules` of its own, e.g. the temp dir `nera new` runs in.
+ * A `root` that is the `@nera-static/nera` repo itself runs its own bin,
+ * so the CLI's tests run the code under test.
  *
  * @param {string} cwd absolute dir to run in
  * @param {string[]} args CLI arguments, e.g. `['build', '--check']`

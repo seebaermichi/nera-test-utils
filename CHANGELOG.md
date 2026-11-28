@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-28
+
+### Added
+
+-   `nera(cwd, args, { root })` runs the CLI repo's own bin when `root` is the `@nera-static/nera` repo itself (its `package.json` names that package), before looking in `node_modules`, so the CLI's tests need no symlinked root to run the code under test. Any other `root` resolves as before.
+
 ## [1.0.2] - 2026-11-28
 
 ### Fixed

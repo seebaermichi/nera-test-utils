@@ -209,7 +209,7 @@ These need `@nera-static/nera`.
 
 #### `nera(cwd, args, { root = cwd } = {})` → `Promise<{ code, stdout, stderr }>`
 
-Runs the installed `nera` CLI with `args` (`['build', '--check']`) in the existing absolute directory `cwd`, without colours (`NO_COLOR=1`, `FORCE_COLOR=0`). It never rejects on a non-zero exit: the exit code is part of the result. The CLI is the one installed for `root`, found from there upwards as Node resolves a package; pass your repo root when `cwd` has no `node_modules` of its own.
+Runs the installed `nera` CLI with `args` (`['build', '--check']`) in the existing absolute directory `cwd`, without colours (`NO_COLOR=1`, `FORCE_COLOR=0`). It never rejects on a non-zero exit: the exit code is part of the result. The CLI is the one installed for `root`, found from there upwards as Node resolves a package; pass your repo root when `cwd` has no `node_modules` of its own. A `root` whose own `package.json` is `@nera-static/nera` (the CLI repo testing itself) runs that repo's `bin.nera` instead, so `nera(cwd, args, { root: repoRoot })` there runs the code under test.
 
 #### `scaffoldStarter(repoRoot, name, args = [])` → `Promise<string>`
 

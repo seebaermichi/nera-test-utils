@@ -77,6 +77,34 @@ describe('nera', () => {
         expect((await nera(fakeRoot('bin/nera.js'), ['0'])).code).toBe(0)
     })
 
+    it('runs root\'s own bin when root is the @nera-static/nera repo itself', async () => {
+        const repo = writeFiles(tempDir('nera-cli-self-'), {
+            'package.json': JSON.stringify({ name: '@nera-static/nera', bin: { nera: 'bin/nera.js' } }),
+            'bin/nera.js': FAKE_CLI,
+        })
+        const site = tempDir('nera-cli-')
+
+        const { code, stdout } = await nera(site, ['0', 'build'], { root: repo })
+
+        expect(code).toBe(0)
+        expect(JSON.parse(stdout)).toMatchObject({ args: ['0', 'build'], cwd: site })
+    })
+
+    it('runs the installed CLI, not root\'s own bin, when root is another package', async () => {
+        const root = writeFiles(fakeRoot(), {
+            'package.json': JSON.stringify({ name: 'starter-probe', bin: { nera: 'bin/nera.js' } }),
+            'bin/nera.js': 'process.exit(9)\n',
+        })
+
+        expect((await nera(root, ['0'])).code).toBe(0)
+    })
+
+    it('says how to name the bin when the CLI repo itself names none', async () => {
+        const repo = writeFiles(tempDir('nera-cli-self-'), { 'package.json': JSON.stringify({ name: '@nera-static/nera' }) })
+
+        await expect(nera(repo, ['0'])).rejects.toThrow(/names no "nera" bin\. Add it to the package's bin field/)
+    })
+
     it('says how to install the CLI when root has none', async () => {
         const dir = tempDir('nera-cli-')
 
