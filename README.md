@@ -243,9 +243,9 @@ import { publishTemplateSuite } from '@nera-static/test-utils'
 
 publishTemplateSuite({
     root: path.resolve(import.meta.dirname, '..'),
-    pluginName: 'plugin-search',
-    templates: ['search.pug'],
-    assets: [{ from: 'views/search.js', to: 'js/search.js' }],
+    pluginName: 'plugin-probe',
+    templates: ['probe.pug'],
+    assets: [{ from: 'views/probe.js', to: 'js/probe.js' }],
 })
 ```
 

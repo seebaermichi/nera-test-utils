@@ -44,7 +44,7 @@ function normalize({ root, pluginName, templates, assets = [], bin = 'bin/publis
     }
     if (!Array.isArray(assets) || !assets.every((asset) => isPlainObject(asset) && isRelative(asset.from) && isRelative(asset.to))) {
         throw new TypeError(
-            `publishTemplateSuite({ assets }) expects an array of { from, to }: from relative to the repo root, to relative to the site's assets folder, e.g. [{ from: 'views/search.js', to: 'js/search.js' }], got ${JSON.stringify(assets)}.`,
+            `publishTemplateSuite({ assets }) expects an array of { from, to }: from relative to the repo root, to relative to the site's assets folder, e.g. [{ from: 'views/probe.js', to: 'js/probe.js' }], got ${JSON.stringify(assets)}.`,
         )
     }
     if (!isRelative(bin)) {
