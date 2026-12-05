@@ -38,8 +38,16 @@ const nameList = (option, value, example, required = true) => list(option, value
 const textList = (option, value, example, required = true) => list(option, value, { check: (v) => typeof v === 'string' && v !== '', example, required })
 
 function checkTokens(tokens) {
-    if (!isPlainObject(tokens) || Object.keys(tokens).length === 0 || !Object.values(tokens).every((names) => Array.isArray(names) && names.length > 0 && names.every((n) => typeof n === 'string' && n !== ''))) {
-        throw new TypeError(`${SUITE}({ tokens }) expects the token names per group, e.g. { color: ['bg', 'text'], size: ['base'] }, got ${json(tokens)}.`)
+    if (
+        !isPlainObject(tokens) ||
+        Object.keys(tokens).length === 0 ||
+        !Object.values(tokens).every((names) =>
+            Array.isArray(names) && names.length > 0 && names.every((n) => typeof n === 'string' && n !== ''))
+    ) {
+        throw new TypeError(
+            `${SUITE}({ tokens }) expects the token names per group, ` +
+                `e.g. { color: ['bg', 'text'], size: ['base'] }, got ${json(tokens)}.`,
+        )
     }
     return tokens
 }
@@ -47,7 +55,10 @@ function checkTokens(tokens) {
 function checkValues(values) {
     if (values === undefined) return {}
     if (!isPlainObject(values) || !Object.keys(values).every((key) => /^[\w-]+(\.[\w-]+)*$/.test(key))) {
-        throw new TypeError(`${SUITE}({ values }) expects config defaults by dotted key, each a value or a RegExp, e.g. { label: 'Stack', 'tokens.font.body': /^'Inter', / }, got ${json(values)}.`)
+        throw new TypeError(
+            `${SUITE}({ values }) expects config defaults by dotted key, each a value or a RegExp, ` +
+                `e.g. { label: 'Stack', 'tokens.font.body': /^'Inter', / }, got ${json(values)}.`,
+        )
     }
     return values
 }
@@ -55,8 +66,17 @@ function checkValues(values) {
 function checkComputed(computed) {
     if (computed === undefined) return {}
     const isEvidence = (v) => v instanceof RegExp || (typeof v === 'string' && v !== '')
-    if (!isPlainObject(computed) || !Object.entries(computed).every(([name, evidence]) => /^[\w-]+$/.test(name) && (isEvidence(evidence) || (Array.isArray(evidence) && evidence.length > 0 && evidence.every(isEvidence))))) {
-        throw new TypeError(`${SUITE}({ computedClasses }) expects the source that builds each class, a string or RegExp (or a list of them) found in views/, e.g. { 'post-card__cover--red': ['post-card__cover--\${', '\\'red\\''] }, got ${json(computed)}.`)
+    if (
+        !isPlainObject(computed) ||
+        !Object.entries(computed).every(([name, evidence]) =>
+            /^[\w-]+$/.test(name) &&
+            (isEvidence(evidence) || (Array.isArray(evidence) && evidence.length > 0 && evidence.every(isEvidence))))
+    ) {
+        throw new TypeError(
+            `${SUITE}({ computedClasses }) expects the source that builds each class, ` +
+                'a string or RegExp (or a list of them) found in views/, ' +
+                `e.g. { 'post-card__cover--red': ['post-card__cover--\${', '\\'red\\''] }, got ${json(computed)}.`,
+        )
     }
     return Object.fromEntries(Object.entries(computed).map(([name, evidence]) => [name, [evidence].flat()]))
 }
@@ -130,7 +150,8 @@ function normalize({
 }
 
 const exists = (opts, view) => fs.existsSync(path.join(opts.viewsDir, view))
-const read = (opts, view) => readText(path.join(opts.viewsDir, view), `Ship it in views/, or drop it from the ${SUITE} options.`)
+const read = (opts, view) =>
+    readText(path.join(opts.viewsDir, view), `Ship it in views/, or drop it from the ${SUITE} options.`)
 
 // Every .pug source below views/, joined, with or without its comment lines.
 function allViews(opts) {
@@ -139,7 +160,8 @@ function allViews(opts) {
 }
 const withoutComments = (source) => source.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n')
 
-const missing = (opts, list) => list.filter((view) => !exists(opts, view)).map((view) => `views/${view} does not exist. Ship it, or drop it from the ${SUITE} options.`)
+const missing = (opts, list) => list.filter((view) => !exists(opts, view))
+    .map((view) => `views/${view} does not exist. Ship it, or drop it from the ${SUITE} options.`)
 
 /**
  * Case: every view and partial exists.
@@ -154,7 +176,12 @@ function shipsSeams(opts) {
     const problems = missing(opts, opts.seams)
     for (const seam of opts.seams.filter((s) => !opts.filledSeams.includes(s) && exists(opts, s))) {
         const code = read(opts, seam).text.split('\n').filter((line) => line.trim() && !line.trim().startsWith('//-'))
-        if (code.length > 0) problems.push(`views/${seam} holds markup (${JSON.stringify(code[0].trim())}). A seam ships empty, with //- comments only; list it under { filledSeams } if its default is contract.`)
+        if (code.length > 0) {
+            problems.push(
+                `views/${seam} holds markup (${JSON.stringify(code[0].trim())}). ` +
+                    'A seam ships empty, with //- comments only; list it under { filledSeams } if its default is contract.',
+            )
+        }
     }
     for (const seam of opts.withdrawnSeams.filter((s) => exists(opts, s))) {
         problems.push(`views/${seam} exists, but the seam was withdrawn. Remove it.`)
@@ -173,7 +200,9 @@ function shipsPageTypes(opts) {
         if (!new RegExp(`^extends (${escapeRegExp(relative)}|/${escapeRegExp(opts.layout)})$`, 'm').test(source)) {
             problems.push(`views/${type} does not extend the layout. Start it with: extends ${relative}`)
         }
-        if (!/^block main$/m.test(source)) problems.push(`views/${type} does not fill block main. Put the page's markup under: block main`)
+        if (!/^block main$/m.test(source)) {
+            problems.push(`views/${type} does not fill block main. Put the page's markup under: block main`)
+        }
     }
     return problems
 }
@@ -195,7 +224,9 @@ function definesBlocks(opts) {
 function definesHelpers(opts) {
     const { text, problems } = read(opts, opts.helpersFile)
     for (const helper of opts.helpers) {
-        if (problems.length === 0 && !new RegExp(`function ${helper}\\(`).test(text)) problems.push(`views/${opts.helpersFile} does not define function ${helper}(…). Define it there.`)
+        if (problems.length === 0 && !new RegExp(`function ${helper}\\(`).test(text)) {
+            problems.push(`views/${opts.helpersFile} does not define function ${helper}(…). Define it there.`)
+        }
     }
     const allowed = new Set([...opts.helpers, ...opts.globals])
     const declared = [...new Set([...allViews(opts).matchAll(TOP_LEVEL)].map((match) => match[1]))].sort()
@@ -211,9 +242,22 @@ function definesHelpers(opts) {
 const shipsNoVendor = (opts) => (fs.existsSync(path.join(opts.viewsDir, 'vendor')) ? ['views/vendor/ exists. A theme ships no plugin views; style the plugins\' own markup through its classes instead.'] : [])
 
 function readConfig(opts) {
-    if (!fs.existsSync(opts.configFile)) return { config: undefined, problems: [`${opts.configFile} does not exist. Pass the theme's config file as { config }, relative to ${opts.root}.`] }
+    if (!fs.existsSync(opts.configFile)) {
+        return {
+            config: undefined,
+            problems: [
+                `${opts.configFile} does not exist. ` +
+                    `Pass the theme's config file as { config }, relative to ${opts.root}.`,
+            ],
+        }
+    }
     const config = loadYaml(opts.configFile)
-    return isPlainObject(config) ? { config, problems: [] } : { config: undefined, problems: [`${opts.config} is not a mapping. Declare the theme's keys and tokens in it.`] }
+    return isPlainObject(config)
+        ? { config, problems: [] }
+        : {
+            config: undefined,
+            problems: [`${opts.config} is not a mapping. Declare the theme's keys and tokens in it.`],
+        }
 }
 
 /**
@@ -223,19 +267,31 @@ function readConfig(opts) {
 function declaresKeys(opts) {
     const { config, problems } = readConfig(opts)
     if (!config) return problems
-    for (const key of opts.keys.filter((k) => !Object.hasOwn(config, k))) problems.push(`${opts.config} has no key ${key}. Declare it with its default.`)
+    for (const key of opts.keys.filter((k) => !Object.hasOwn(config, k))) {
+        problems.push(`${opts.config} has no key ${key}. Declare it with its default.`)
+    }
     for (const [group, names] of Object.entries(opts.tokens)) {
         const declared = isPlainObject(config.tokens?.[group]) ? config.tokens[group] : undefined
         if (!declared) {
             problems.push(`${opts.config} has no token group tokens.${group}. Declare ${names.join(', ')} under it.`)
             continue
         }
-        for (const name of names.filter((n) => !Object.hasOwn(declared, n))) problems.push(`${opts.config} has no token tokens.${group}.${name}. Declare it with its default.`)
-        for (const name of Object.keys(declared).filter((n) => !names.includes(n))) problems.push(`${opts.config} declares tokens.${group}.${name}, which the contract does not list. Remove it, or add it to { tokens }.`)
+        for (const name of names.filter((n) => !Object.hasOwn(declared, n))) {
+            problems.push(`${opts.config} has no token tokens.${group}.${name}. Declare it with its default.`)
+        }
+        for (const name of Object.keys(declared).filter((n) => !names.includes(n))) {
+            problems.push(
+                `${opts.config} declares tokens.${group}.${name}, which the contract does not list. ` +
+                    'Remove it, or add it to { tokens }.',
+            )
+        }
         for (const name of names.filter((n) => Object.hasOwn(declared, n))) {
             const value = declared[name]
             if (!['string', 'number'].includes(typeof value) || String(value) === '' || /[<>{};]/.test(String(value))) {
-                problems.push(`${opts.config}: tokens.${group}.${name} is ${JSON.stringify(value)}. A token's default is a non-empty string or number without < > { } ;.`)
+                problems.push(
+                    `${opts.config}: tokens.${group}.${name} is ${JSON.stringify(value)}. ` +
+                        'A token\'s default is a non-empty string or number without < > { } ;.',
+                )
             }
         }
     }
@@ -253,8 +309,17 @@ function holdsValues(opts) {
     if (!config) return problems
     for (const [key, expected] of Object.entries(opts.values)) {
         const actual = valueAt(config, key)
-        const ok = expected instanceof RegExp ? actual !== undefined && expected.test(String(actual)) : isDeepStrictEqual(actual, expected)
-        if (!ok) problems.push(`${opts.config}: ${key} is ${JSON.stringify(actual)}, expected ${expected instanceof RegExp ? `a value matching ${expected}` : JSON.stringify(expected)}. Restore the theme's default.`)
+        const ok = expected instanceof RegExp
+            ? actual !== undefined && expected.test(String(actual))
+            : isDeepStrictEqual(actual, expected)
+        if (!ok) {
+            problems.push(
+                `${opts.config}: ${key} is ${JSON.stringify(actual)}, ` +
+                    'expected ' +
+                    `${expected instanceof RegExp ? `a value matching ${expected}` : JSON.stringify(expected)}. ` +
+                    'Restore the theme\'s default.',
+            )
+        }
     }
     return problems
 }
@@ -270,10 +335,16 @@ function usesClasses(opts) {
         const evidence = opts.computedClasses[name]
         if (evidence) {
             for (const piece of evidence.filter((p) => !(p instanceof RegExp ? p.test(source) : source.includes(p)))) {
-                problems.push(`views/ lacks ${piece instanceof RegExp ? piece : JSON.stringify(piece)}, the source that builds the computed class ${name}. Restore it, or update { computedClasses }.`)
+                problems.push(
+                    `views/ lacks ${piece instanceof RegExp ? piece : JSON.stringify(piece)}, ` +
+                        `the source that builds the computed class ${name}. Restore it, or update { computedClasses }.`,
+                )
             }
         } else if (!classInSource(name).test(source)) {
-            problems.push(`views/ never uses the public class ${name}. Render it (.${name} or '${name}'), or drop it from { classes } with a major release.`)
+            problems.push(
+                `views/ never uses the public class ${name}. ` +
+                    `Render it (.${name} or '${name}'), or drop it from { classes } with a major release.`,
+            )
         }
     }
     return problems
@@ -285,10 +356,17 @@ function usesClasses(opts) {
  */
 function usesNoAbsentClass(opts) {
     const code = withoutComments(allViews(opts))
-    const { text: css, problems } = readText(opts.css, `Pass the theme's stylesheet as { css } relative to ${opts.root}.`)
+    const { text: css, problems } = readText(
+        opts.css,
+        `Pass the theme's stylesheet as { css } relative to ${opts.root}.`,
+    )
     for (const name of opts.absentClasses) {
-        if (classInSource(name).test(code)) problems.push(`views/ renders ${name}, a class the theme leaves out. Remove it from the markup.`)
-        if (classSelector(name).test(css)) problems.push(`${opts.cssName} styles .${name}, a class the theme leaves out. Remove the rule.`)
+        if (classInSource(name).test(code)) {
+            problems.push(`views/ renders ${name}, a class the theme leaves out. Remove it from the markup.`)
+        }
+        if (classSelector(name).test(css)) {
+            problems.push(`${opts.cssName} styles .${name}, a class the theme leaves out. Remove the rule.`)
+        }
     }
     return problems
 }
@@ -300,7 +378,9 @@ function usesNoAbsentClass(opts) {
 function readsNoPluginData(opts) {
     const code = withoutComments(allViews(opts))
     return opts.pluginData.filter((name) => new RegExp(`(meta|app|item\\.meta|page\\.meta)\\.${name}\\b`).test(code))
-        .map((name) => `views/ reads ${name}, a plugin's data. A theme renders plugin output through its seams only; read nothing a plugin writes.`)
+        .map((name) =>
+            `views/ reads ${name}, a plugin's data. ` +
+            'A theme renders plugin output through its seams only; read nothing a plugin writes.')
 }
 
 /**
@@ -311,7 +391,9 @@ function outputsContentOnly(opts) {
     const lines = withoutComments(allViews(opts)).split('\n').filter((line) => /\bcontent\b/.test(line) && !CONTENT_MENTION.test(line))
     if (lines.length === 0) return ['views/ never outputs content. The layout or a page type must render it with: != content']
     return lines.filter((line) => !CONTENT_USE.test(line.trim()))
-        .map((line) => `views/ uses content in ${JSON.stringify(line.trim())}. Only output it (!= content) or test it (if String(content || '').trim()); never parse it.`)
+        .map((line) =>
+            `views/ uses content in ${JSON.stringify(line.trim())}. ` +
+            'Only output it (!= content) or test it (if String(content || \'\').trim()); never parse it.')
 }
 
 /**
@@ -341,9 +423,16 @@ export function contractCases(options) {
         { name: 'ships no views/vendor/', check: () => shipsNoVendor(opts) },
         { name: `declares every key and token in ${opts.config}`, check: () => declaresKeys(opts) },
     ]
-    if (Object.keys(opts.values).length > 0) cases.push({ name: `keeps the defaults of ${opts.config}`, check: () => holdsValues(opts) })
+    if (Object.keys(opts.values).length > 0) {
+        cases.push({ name: `keeps the defaults of ${opts.config}`, check: () => holdsValues(opts) })
+    }
     cases.push({ name: 'uses every public class in views/', check: () => usesClasses(opts) })
-    if (opts.absentClasses.length > 0) cases.push({ name: `uses no class it leaves out, in views/ or ${opts.cssName}`, check: () => usesNoAbsentClass(opts) })
+    if (opts.absentClasses.length > 0) {
+        cases.push({
+            name: `uses no class it leaves out, in views/ or ${opts.cssName}`,
+            check: () => usesNoAbsentClass(opts),
+        })
+    }
     if (opts.pluginData.length > 0) cases.push({ name: 'reads no plugin data', check: () => readsNoPluginData(opts) })
     if (opts.contentOutputOnly) cases.push({ name: 'outputs content without parsing it', check: () => outputsContentOnly(opts) })
     cases.push({ name: 'passes every UI string through t()', check: () => translatesKeys(opts) })

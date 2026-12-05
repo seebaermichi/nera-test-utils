@@ -22,7 +22,10 @@ const CACHE = '.nera-cache'
 
 function checkRoot(helper, root) {
     if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {
-        throw new TypeError(`${helper} expects root as the absolute path of the theme repo, got ${JSON.stringify(root)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`)
+        throw new TypeError(
+            `${helper} expects root as the absolute path of the theme repo, got ${JSON.stringify(root)}. ` +
+                'Anchor it on the test file: path.resolve(import.meta.dirname, \'..\').',
+        )
     }
 }
 
@@ -30,7 +33,9 @@ function fixtureDir(helper, root, fixture) {
     const dir = typeof fixture === 'string' ? path.resolve(root, fixture) : root
     const inside = path.relative(root, dir)
     if (inside === '' || inside.startsWith('..') || path.isAbsolute(inside)) {
-        throw new TypeError(`${helper} expects fixture as a path inside the repo, e.g. 'test/site', got ${JSON.stringify(fixture)}.`)
+        throw new TypeError(
+            `${helper} expects fixture as a path inside the repo, e.g. 'test/site', got ${JSON.stringify(fixture)}.`,
+        )
     }
     if (!fs.existsSync(dir)) throw new Error(`${helper}: the fixture ${dir} does not exist.`)
     return dir
@@ -54,10 +59,15 @@ function fixtureDir(helper, root, fixture) {
 export function mirrorFixture({ root, name, mutate, fixture = 'test/site', cache = false } = {}) {
     checkRoot('mirrorFixture({ root })', root)
     if (typeof name !== 'string' || !/^[\w.-]+$/.test(name)) {
-        throw new TypeError(`mirrorFixture({ name }) expects a plain name such as 'default' or 'sub', got ${JSON.stringify(name)}.`)
+        throw new TypeError(
+            `mirrorFixture({ name }) expects a plain name such as 'default' or 'sub', got ${JSON.stringify(name)}.`,
+        )
     }
     if (mutate !== undefined && mutate !== null && typeof mutate !== 'function') {
-        throw new TypeError(`mirrorFixture({ mutate }) expects a function (site) => void, or null for the fixture as committed, got ${typeof mutate}.`)
+        throw new TypeError(
+            'mirrorFixture({ mutate }) expects a function (site) => void, or null for the fixture as committed, ' +
+                `got ${typeof mutate}.`,
+        )
     }
     const source = fixtureDir('mirrorFixture({ fixture })', root, fixture)
 
@@ -79,7 +89,10 @@ export function mirrorFixture({ root, name, mutate, fixture = 'test/site', cache
         try {
             const result = mutate(site)
             if (typeof result?.then === 'function') {
-                throw new TypeError(`mirrorFixture({ mutate }) of "${name}" returned a promise. Make it synchronous (fs.*Sync): the copy is built right after it returns.`)
+                throw new TypeError(
+                    `mirrorFixture({ mutate }) of "${name}" returned a promise. ` +
+                        'Make it synchronous (fs.*Sync): the copy is built right after it returns.',
+                )
             }
         } catch (err) {
             fs.rmSync(base, { recursive: true, force: true })
@@ -151,7 +164,9 @@ export async function buildVariants({ root, variants, warmCache = false, fixture
     const done = []
 
     const settle = async (batch, cache) => {
-        const settled = await Promise.allSettled(batch.map(([name, mutate]) => buildVariant({ root, fixture, cache }, name, mutate)))
+        const settled = await Promise.allSettled(
+            batch.map(([name, mutate]) => buildVariant({ root, fixture, cache }, name, mutate)),
+        )
         done.push(...settled.filter((s) => s.status === 'fulfilled').map((s) => s.value))
         const failed = settled.find((s) => s.status === 'rejected')
         if (failed) {
@@ -186,7 +201,9 @@ export async function buildVariants({ root, variants, warmCache = false, fixture
  */
 export function themeGlobalSetup({ key = 'builds', ...options } = {}) {
     if (typeof key !== 'string' || key === '') {
-        throw new TypeError(`themeGlobalSetup({ key }) expects the name the tests inject, e.g. 'builds', got ${JSON.stringify(key)}.`)
+        throw new TypeError(
+            `themeGlobalSetup({ key }) expects the name the tests inject, e.g. 'builds', got ${JSON.stringify(key)}.`,
+        )
     }
     let builds = {}
     return {

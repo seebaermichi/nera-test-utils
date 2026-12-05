@@ -19,24 +19,72 @@ function readSelectors(opts) {
 
 // The plugin classes a theme lists, flat: `plugins` is the `{ range,
 // classes }` map `pluginClassesSuite` takes too, or a plain array.
-const pluginClassNames = (plugins) => (Array.isArray(plugins) ? plugins : Object.values(plugins).flatMap((p) => p.classes))
+const pluginClassNames = (plugins) =>
+    (Array.isArray(plugins) ? plugins : Object.values(plugins).flatMap((p) => p.classes))
 
-function normalize({ root, classes, plugins = [], minClasses = 1, scopes = {}, unstyled = [], css = 'assets/css/theme.css' } = {}) {
+function normalize({
+    root,
+    classes,
+    plugins = [],
+    minClasses = 1,
+    scopes = {},
+    unstyled = [],
+    css = 'assets/css/theme.css',
+} = {}) {
     checkRootOption(SUITE, root)
     checkClassList(`${SUITE}({ classes })`, classes, false)
-    if (!Array.isArray(plugins) && !(isPlainObject(plugins) && Object.values(plugins).every((p) => isPlainObject(p) && Array.isArray(p.classes)))) {
-        throw new TypeError(`${SUITE}({ plugins }) expects the plugin classes the theme styles, as { '<package>': { range, classes } } (the map pluginClassesSuite takes) or an array of class names, got ${JSON.stringify(plugins)}.`)
+    if (
+        !Array.isArray(plugins) &&
+        !(isPlainObject(plugins) && Object.values(plugins).every((p) => isPlainObject(p) && Array.isArray(p.classes)))
+    ) {
+        throw new TypeError(
+            `${SUITE}({ plugins }) expects the plugin classes the theme styles, ` +
+                'as { \'<package>\': { range, classes } } (the map pluginClassesSuite takes) ' +
+                `or an array of class names, got ${JSON.stringify(plugins)}.`,
+        )
     }
     checkClassList(`${SUITE}({ plugins })`, pluginClassNames(plugins))
-    if (!Number.isInteger(minClasses) || minClasses < 1) throw new TypeError(`${SUITE}({ minClasses }) expects a positive integer, the fewest classes the stylesheet selects, got ${JSON.stringify(minClasses)}.`)
-    if (!isPlainObject(scopes) || !Object.entries(scopes).every(([block, under]) => isClassName(block) && typeof under === 'string' && /^\.[\w-]+$/.test(under))) {
-        throw new TypeError(`${SUITE}({ scopes }) expects plugin blocks and the theme class they are styled under, e.g. { nav: '.site-header__nav', 'social-media-links': '.site-footer' }, got ${JSON.stringify(scopes)}.`)
+    if (!Number.isInteger(minClasses) || minClasses < 1) {
+        throw new TypeError(
+            `${SUITE}({ minClasses }) expects a positive integer, the fewest classes the stylesheet selects, ` +
+                `got ${JSON.stringify(minClasses)}.`,
+        )
+    }
+    if (
+        !isPlainObject(scopes) ||
+        !Object.entries(scopes).every(([block, under]) =>
+            isClassName(block) && typeof under === 'string' && /^\.[\w-]+$/.test(under))
+    ) {
+        throw new TypeError(
+            `${SUITE}({ scopes }) expects plugin blocks and the theme class they are styled under, ` +
+                'e.g. { nav: \'.site-header__nav\', \'social-media-links\': \'.site-footer\' }, ' +
+                `got ${JSON.stringify(scopes)}.`,
+        )
     }
     checkClassList(`${SUITE}({ unstyled })`, unstyled)
     const bare = unstyled.filter((name) => !name.includes('__'))
-    if (bare.length > 0) throw new TypeError(`${SUITE}({ unstyled }) expects BEM elements such as 'contact-form__decoy', got ${bare.join(', ')}: the suite guards their block.`)
-    if (!isRelative(css)) throw new TypeError(`${SUITE}({ css }) expects the theme's stylesheet relative to root, e.g. 'assets/css/theme.css', got ${JSON.stringify(css)}.`)
-    return { root, classes, plugins: pluginClassNames(plugins), minClasses, scopes, unstyled, cssName: css, css: path.join(root, css) }
+    if (bare.length > 0) {
+        throw new TypeError(
+            `${SUITE}({ unstyled }) expects BEM elements such as 'contact-form__decoy', ` +
+                `got ${bare.join(', ')}: the suite guards their block.`,
+        )
+    }
+    if (!isRelative(css)) {
+        throw new TypeError(
+            `${SUITE}({ css }) expects the theme's stylesheet relative to root, e.g. 'assets/css/theme.css', ` +
+                `got ${JSON.stringify(css)}.`,
+        )
+    }
+    return {
+        root,
+        classes,
+        plugins: pluginClassNames(plugins),
+        minClasses,
+        scopes,
+        unstyled,
+        cssName: css,
+        css: path.join(root, css),
+    }
 }
 
 /**
@@ -48,9 +96,17 @@ function usesListedClasses(opts) {
     if (problems.length > 0) return problems
     const allowed = new Set([...opts.classes, ...opts.plugins])
     const found = [...new Set(preludes.flatMap((p) => [...p.matchAll(/\.([A-Za-z_][\w-]*)/g)].map((m) => m[1])))].sort()
-    if (found.length < opts.minClasses) problems.push(`${opts.cssName} selects ${found.length} classes, fewer than { minClasses: ${opts.minClasses} }. Check that the stylesheet is the theme's, or lower the floor.`)
+    if (found.length < opts.minClasses) {
+        problems.push(
+            `${opts.cssName} selects ${found.length} classes, fewer than { minClasses: ${opts.minClasses} }. ` +
+                'Check that the stylesheet is the theme\'s, or lower the floor.',
+        )
+    }
     for (const name of found.filter((n) => !allowed.has(n))) {
-        problems.push(`${opts.cssName} styles .${name}, which is neither a public class nor a listed plugin class. Use a public class, or list the plugin class with its package.`)
+        problems.push(
+            `${opts.cssName} styles .${name}, which is neither a public class nor a listed plugin class. ` +
+                'Use a public class, or list the plugin class with its package.',
+        )
     }
     return problems
 }
@@ -65,7 +121,10 @@ function scopesPluginBlocks(opts) {
     for (const [block, under] of Object.entries(opts.scopes)) {
         const ofBlock = new RegExp(`\\.${escapeRegExp(block)}(?![\\w-])|\\.${escapeRegExp(block)}(--|__)`)
         for (const selector of selectors.filter((s) => ofBlock.test(s) && !s.startsWith(`${under} `))) {
-            problems.push(`${opts.cssName}: "${selector}" styles the plugin block ${block} outside ${under}. Start the selector with "${under} ", where the theme places the plugin's markup.`)
+            problems.push(
+                `${opts.cssName}: "${selector}" styles the plugin block ${block} outside ${under}. ` +
+                    `Start the selector with "${under} ", where the theme places the plugin's markup.`,
+            )
         }
     }
     return problems

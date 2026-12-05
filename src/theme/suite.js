@@ -23,7 +23,10 @@ export { escapeRegExp, isPlainObject, isRelative }
  */
 export function checkPublicOption(option, value, example) {
     if (typeof value !== 'string' || !path.isAbsolute(value)) {
-        throw new TypeError(`${option} expects the absolute public/ dir of a build, e.g. ${example} from inject('builds'), got ${JSON.stringify(value)}.`)
+        throw new TypeError(
+            `${option} expects the absolute public/ dir of a build, e.g. ${example} from inject('builds'), ` +
+                `got ${JSON.stringify(value)}.`,
+        )
     }
 }
 
@@ -61,10 +64,24 @@ export function checkClassOption(option, value) {
  */
 export function readPages(publicDir, build) {
     if (!fs.existsSync(publicDir)) {
-        return { built: [], problems: [`${publicDir} does not exist: ${build} wrote no public/ dir. Read its build.stdout/build.stderr from inject('builds') for the reason.`] }
+        return {
+            built: [],
+            problems: [
+                `${publicDir} does not exist: ${build} wrote no public/ dir. ` +
+                    'Read its build.stdout/build.stderr from inject(\'builds\') for the reason.',
+            ],
+        }
     }
     const built = pages(publicDir)
-    if (built.length === 0) return { built, problems: [`${publicDir} holds no .html page: ${build} rendered nothing. Check the fixture's pages and their layout.`] }
+    if (built.length === 0) {
+        return {
+            built,
+            problems: [
+                `${publicDir} holds no .html page: ${build} rendered nothing. ` +
+                    'Check the fixture\'s pages and their layout.',
+            ],
+        }
+    }
     return { built, problems: [] }
 }
 
@@ -76,7 +93,10 @@ export function readPages(publicDir, build) {
  */
 export function checkRootOption(suite, root) {
     if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {
-        throw new TypeError(`${suite}({ root }) expects the absolute path of the theme repo, got ${JSON.stringify(root)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`)
+        throw new TypeError(
+            `${suite}({ root }) expects the absolute path of the theme repo, got ${JSON.stringify(root)}. ` +
+                'Anchor it on the test file: path.resolve(import.meta.dirname, \'..\').',
+        )
     }
 }
 

@@ -24,23 +24,57 @@ function checkToken(option, value, needsBrace) {
     return { group, name, value: String(value.value) }
 }
 
-function normalize({ root, defaults, overrides, prefix, override, injected, config = 'config/theme.yaml', css = 'assets/css/theme.css', ignoreLocals = ['--nera-'] } = {}) {
+function normalize({
+    root,
+    defaults,
+    overrides,
+    prefix,
+    override,
+    injected,
+    config = 'config/theme.yaml',
+    css = 'assets/css/theme.css',
+    ignoreLocals = ['--nera-'],
+} = {}) {
     checkRootOption('tokensSuite', root)
     checkPublicOption('tokensSuite({ defaults })', defaults, 'builds.default.public')
     checkPublicOption('tokensSuite({ overrides })', overrides, 'builds.overrides.public')
     if (typeof prefix !== 'string' || !/^--[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(prefix)) {
-        throw new TypeError(`tokensSuite({ prefix }) expects the custom-property prefix of the public tokens without a trailing dash, e.g. '--theme', got ${JSON.stringify(prefix)}.`)
+        throw new TypeError(
+            'tokensSuite({ prefix }) expects the custom-property prefix of the public tokens without a trailing dash, ' +
+                `e.g. '--theme', got ${JSON.stringify(prefix)}.`,
+        )
     }
-    if (!isRelative(config)) throw new TypeError(`tokensSuite({ config }) expects the theme's config file relative to root, e.g. 'config/theme.yaml', got ${JSON.stringify(config)}.`)
-    if (css !== null && !isRelative(css)) throw new TypeError(`tokensSuite({ css }) expects the theme's stylesheet relative to root, e.g. 'assets/css/theme.css', or null to skip the stylesheet cases, got ${JSON.stringify(css)}.`)
+    if (!isRelative(config)) {
+        throw new TypeError(
+            'tokensSuite({ config }) expects the theme\'s config file relative to root, ' +
+                `e.g. 'config/theme.yaml', got ${JSON.stringify(config)}.`,
+        )
+    }
+    if (css !== null && !isRelative(css)) {
+        throw new TypeError(
+            'tokensSuite({ css }) expects the theme\'s stylesheet relative to root, e.g. \'assets/css/theme.css\', ' +
+                `or null to skip the stylesheet cases, got ${JSON.stringify(css)}.`,
+        )
+    }
     if (!Array.isArray(ignoreLocals) || !ignoreLocals.every((p) => typeof p === 'string' && p.startsWith('--'))) {
-        throw new TypeError(`tokensSuite({ ignoreLocals }) expects custom-property prefixes such as ['--nera-'], got ${JSON.stringify(ignoreLocals)}.`)
+        throw new TypeError(
+            'tokensSuite({ ignoreLocals }) expects custom-property prefixes such as [\'--nera-\'], ' +
+                `got ${JSON.stringify(ignoreLocals)}.`,
+        )
     }
     const configFile = path.join(root, config)
-    if (!fs.existsSync(configFile)) throw new Error(`tokensSuite: ${configFile} does not exist. Pass the theme's config file as { config }, relative to ${root}.`)
+    if (!fs.existsSync(configFile)) {
+        throw new Error(
+            `tokensSuite: ${configFile} does not exist. ` +
+                `Pass the theme's config file as { config }, relative to ${root}.`,
+        )
+    }
     const tokens = loadYaml(configFile)?.tokens
     if (!isPlainObject(tokens) || !Object.values(tokens).every(isPlainObject)) {
-        throw new Error(`tokensSuite: ${configFile} has no tokens: mapping of groups (tokens: { color: { accent: '#…' } }). The suite reads the defaults from it.`)
+        throw new Error(
+            `tokensSuite: ${configFile} has no tokens: mapping of groups (tokens: { color: { accent: '#…' } }). ` +
+                'The suite reads the defaults from it.',
+        )
     }
     const property = (group, name) => `${prefix}-${group}-${name.replace(/_/g, '-')}`
     return {
@@ -55,12 +89,14 @@ function normalize({ root, defaults, overrides, prefix, override, injected, conf
         override: checkToken('override', override, false),
         injected: injected === undefined ? undefined : checkToken('injected', injected, true),
         property,
-        tokens: Object.entries(tokens).flatMap(([group, values]) => Object.entries(values).map(([name, value]) => ({ group, name, value, property: property(group, name) }))),
+        tokens: Object.entries(tokens).flatMap(([group, values]) =>
+            Object.entries(values).map(([name, value]) => ({ group, name, value, property: property(group, name) }))),
     }
 }
 
 // `<property>: <value>;` in a style rule.
-const declaration = (property, value) => new RegExp(`${escapeRegExp(property)}:\\s*${escapeRegExp(String(value))};`)
+const declaration = (property, value) =>
+    new RegExp(`${escapeRegExp(property)}:\\s*${escapeRegExp(String(value))};`)
 
 /**
  * Case: config/theme.yaml holds scalar defaults, the overridden token among
@@ -70,13 +106,30 @@ function readsDefaults({ config, tokens, override, injected, property }) {
     const problems = []
     if (tokens.length === 0) problems.push(`${config} defines no token. Add the theme's defaults under tokens:.`)
     for (const { property: prop, value } of tokens) {
-        if (!isScalar(value)) problems.push(`${config}: ${prop} has the default ${JSON.stringify(value)}; a token's default is a string or a number.`)
+        if (!isScalar(value)) {
+            problems.push(
+                `${config}: ${prop} has the default ${JSON.stringify(value)}; ` +
+                    'a token\'s default is a string or a number.',
+            )
+        }
     }
     const accent = tokens.find((t) => t.group === override.group && t.name === override.name)
-    if (accent === undefined) problems.push(`${config} has no tokens.${override.group}.${override.name}, the token the overrides variant changes. Override a token the theme defines.`)
-    else if (String(accent.value) === override.value) problems.push(`${config}: ${property(override.group, override.name)} defaults to ${override.value}, the override's own value, so the override proves nothing. Override it with another value.`)
+    if (accent === undefined) {
+        problems.push(
+            `${config} has no tokens.${override.group}.${override.name}, the token the overrides variant changes. ` +
+                'Override a token the theme defines.',
+        )
+    } else if (String(accent.value) === override.value) {
+        problems.push(
+            `${config}: ${property(override.group, override.name)} defaults to ${override.value}, ` +
+                'the override\'s own value, so the override proves nothing. Override it with another value.',
+        )
+    }
     if (injected && tokens.some((t) => t.group === injected.group && t.name === injected.name)) {
-        problems.push(`${config} defines tokens.${injected.group}.${injected.name}, the token the overrides variant injects. Inject a site token the theme does not define.`)
+        problems.push(
+            `${config} defines tokens.${injected.group}.${injected.name}, the token the overrides variant injects. ` +
+                'Inject a site token the theme does not define.',
+        )
     }
     return problems
 }
@@ -87,9 +140,20 @@ function readsDefaults({ config, tokens, override, injected, property }) {
  */
 function ruleProblems(file, html, tokens, expected) {
     const style = styleOf(html)
-    if (!/^\s*:root\s*\{/.test(style)) return [`${file}: the first <style> is not a :root rule (${JSON.stringify(style.slice(0, 60))}). The theme's layout must emit the tokens as :root { … } in the head.`]
-    const wrong = tokens.filter((t) => !declaration(t.property, expected(t)).test(style)).map((t) => `${t.property}: ${expected(t)}`)
-    return wrong.length === 0 ? [] : [`${file}: the :root rule lacks ${wrong.join('; ')}. Emit every token of config/theme.yaml, a site value over the default.`]
+    if (!/^\s*:root\s*\{/.test(style)) {
+        return [
+            `${file}: the first <style> is not a :root rule (${JSON.stringify(style.slice(0, 60))}). ` +
+                'The theme\'s layout must emit the tokens as :root { … } in the head.',
+        ]
+    }
+    const wrong = tokens.filter((t) => !declaration(t.property, expected(t)).test(style))
+        .map((t) => `${t.property}: ${expected(t)}`)
+    return wrong.length === 0
+        ? []
+        : [
+            `${file}: the :root rule lacks ${wrong.join('; ')}. ` +
+                'Emit every token of config/theme.yaml, a site value over the default.',
+        ]
 }
 
 /**
@@ -113,7 +177,10 @@ function emitsOverride({ overrides, tokens, override, property }) {
     for (const { file, html } of built) {
         problems.push(...ruleProblems(file, html, tokens, (t) => (isOverridden(t) ? override.value : t.value)))
         if (fallback && declaration(prop, fallback.value).test(styleOf(html))) {
-            problems.push(`${file}: the :root rule still declares ${prop}: ${fallback.value}, the default, next to the override. A site value replaces the default.`)
+            problems.push(
+                `${file}: the :root rule still declares ${prop}: ${fallback.value}, the default, ` +
+                    'next to the override. A site value replaces the default.',
+            )
         }
     }
     return problems
@@ -128,15 +195,27 @@ function dropsInjected({ overrides, injected, property }) {
     const prop = property(injected.group, injected.name)
     for (const { file, html } of built) {
         if (html.includes(prop) || html.includes(injected.value)) {
-            problems.push(`${file}: emits ${prop} or its value ${JSON.stringify(injected.value)}. Drop a token value that contains } before it reaches the :root rule.`)
+            problems.push(
+                `${file}: emits ${prop} or its value ${JSON.stringify(injected.value)}. ` +
+                    'Drop a token value that contains } before it reaches the :root rule.',
+            )
         }
         const braces = (styleOf(html).match(/[{}]/g) || []).join('')
-        if (braces !== '{}') problems.push(`${file}: the :root rule holds the braces "${braces}", expected one { and one }. A token value must not open or close a rule.`)
+        if (braces !== '{}') {
+            problems.push(
+                `${file}: the :root rule holds the braces "${braces}", expected one { and one }. ` +
+                    'A token value must not open or close a rule.',
+            )
+        }
     }
     return problems
 }
 
-const readCss = ({ css, root }) => readText(css, `Pass the theme's stylesheet as { css } relative to ${root}, or css: null to skip the stylesheet cases.`)
+const readCss = ({ css, root }) =>
+    readText(
+        css,
+        `Pass the theme's stylesheet as { css } relative to ${root}, or css: null to skip the stylesheet cases.`,
+    )
 
 /**
  * Case: the stylesheet reads every token as `var(<prop>, <its default>)`,
@@ -147,14 +226,28 @@ function readsEveryToken(opts) {
     if (problems.length > 0) return problems
     const known = new Set(opts.tokens.map((t) => t.property))
     for (const { property, value } of opts.tokens) {
-        const uses = [...text.matchAll(new RegExp(`var\\(${escapeRegExp(property)}(,\\s*([^;]*?))?\\)(?=[;\\s/,)])`, 'g'))]
-        if (uses.length === 0) problems.push(`${opts.cssName} never reads ${property}. Use the token, or remove it from ${opts.config}.`)
+        const uses = [
+            ...text.matchAll(new RegExp(`var\\(${escapeRegExp(property)}(,\\s*([^;]*?))?\\)(?=[;\\s/,)])`, 'g')),
+        ]
+        if (uses.length === 0) {
+            problems.push(`${opts.cssName} never reads ${property}. Use the token, or remove it from ${opts.config}.`)
+        }
         for (const use of uses) {
-            if (use[2] !== String(value)) problems.push(`${opts.cssName}: ${use[0]} falls back to ${JSON.stringify(use[2] ?? null)}, expected the default from ${opts.config}: var(${property}, ${value}).`)
+            if (use[2] !== String(value)) {
+                problems.push(
+                    `${opts.cssName}: ${use[0]} falls back to ${JSON.stringify(use[2] ?? null)}, ` +
+                        `expected the default from ${opts.config}: var(${property}, ${value}).`,
+                )
+            }
         }
     }
     for (const [, prop] of text.matchAll(new RegExp(`var\\((${escapeRegExp(opts.prefix)}-[\\w-]+)`, 'g'))) {
-        if (!known.has(prop)) problems.push(`${opts.cssName} reads ${prop}, which ${opts.config} does not define. Add it under tokens:, or use a property of the theme's own name.`)
+        if (!known.has(prop)) {
+            problems.push(
+                `${opts.cssName} reads ${prop}, which ${opts.config} does not define. ` +
+                    'Add it under tokens:, or use a property of the theme\'s own name.',
+            )
+        }
     }
     return problems
 }
@@ -167,9 +260,15 @@ function readsEveryToken(opts) {
 function appliesEveryLocal(opts) {
     const { text, problems } = readCss(opts)
     if (problems.length > 0) return problems
-    for (const [, local, token] of text.matchAll(new RegExp(`(--[\\w-]+):\\s*var\\((${escapeRegExp(opts.prefix)}-[\\w-]+)`, 'g'))) {
+    for (const [, local, token] of text.matchAll(
+        new RegExp(`(--[\\w-]+):\\s*var\\((${escapeRegExp(opts.prefix)}-[\\w-]+)`, 'g'),
+    )) {
         if (opts.ignoreLocals.some((p) => local.startsWith(p))) continue
-        if (!text.includes(`var(${local})`)) problems.push(`${opts.cssName}: ${local} reads ${token} but nothing applies var(${local}). Use it, or drop it.`)
+        if (!text.includes(`var(${local})`)) {
+            problems.push(
+                `${opts.cssName}: ${local} reads ${token} but nothing applies var(${local}). Use it, or drop it.`,
+            )
+        }
     }
     return problems
 }
@@ -186,13 +285,23 @@ export function tokensCases(options) {
     const cases = [
         { name: `reads its defaults from ${opts.config}`, check: () => readsDefaults(opts) },
         { name: 'emits every default token in one :root rule on every page', check: () => emitsDefaults(opts) },
-        { name: `emits the site's ${opts.override.group}.${opts.override.name} and keeps every other token at its default`, check: () => emitsOverride(opts) },
+        {
+            name: `emits the site's ${opts.override.group}.${opts.override.name} ` +
+                'and keeps every other token at its default',
+            check: () => emitsOverride(opts),
+        },
     ]
     if (opts.injected) cases.push({ name: 'does not emit a value containing }', check: () => dropsInjected(opts) })
     if (opts.css !== null) {
         cases.push(
-            { name: `${opts.cssName} reads every token as var(${opts.prefix}-…, <the same default>)`, check: () => readsEveryToken(opts) },
-            { name: `${opts.cssName} applies every local property that reads a token`, check: () => appliesEveryLocal(opts) },
+            {
+                name: `${opts.cssName} reads every token as var(${opts.prefix}-…, <the same default>)`,
+                check: () => readsEveryToken(opts),
+            },
+            {
+                name: `${opts.cssName} applies every local property that reads a token`,
+                check: () => appliesEveryLocal(opts),
+            },
         )
     }
     return cases
