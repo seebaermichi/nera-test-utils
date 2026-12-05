@@ -19,7 +19,8 @@ export function resolveCore(helpers, from = import.meta.url) {
     } catch (err) {
         if (err.code !== 'MODULE_NOT_FOUND') throw err
         throw new Error(
-            `${helpers} @nera-static/core, which is not installed. Add it as a devDependency: npm install --save-dev @nera-static/core`,
+            `${helpers} @nera-static/core, which is not installed. ` +
+                'Add it as a devDependency: npm install --save-dev @nera-static/core',
             { cause: err },
         )
     }

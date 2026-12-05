@@ -24,35 +24,51 @@ const NOT_A_PROJECT = Object.freeze({ 'config/app.yaml': null, views: null, page
  * paths the cases need.
  *
  * @param {object} options see `publishTemplateSuite`
- * @returns {{ root: string, pluginName: string, templates: string[], assets: { from: string, to: string }[], bin: string, binPath: string }}
+ * @returns {{
+ *     root: string, pluginName: string, templates: string[],
+ *     assets: { from: string, to: string }[], bin: string, binPath: string,
+ * }}
  */
 function normalize({ root, pluginName, templates, assets = [], bin = 'bin/publish-template.js' } = {}) {
     if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {
         throw new TypeError(
-            `publishTemplateSuite({ root }) expects the absolute path of the plugin repo, got ${JSON.stringify(root)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`,
+            'publishTemplateSuite({ root }) expects the absolute path of the plugin repo, ' +
+                `got ${JSON.stringify(root)}. ` +
+                'Anchor it on the test file: path.resolve(import.meta.dirname, \'..\').',
         )
     }
     if (typeof pluginName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(pluginName)) {
         throw new TypeError(
-            `publishTemplateSuite({ pluginName }) expects the vendor folder name, e.g. 'plugin-search' (templates land in views/vendor/<pluginName>/), got ${JSON.stringify(pluginName)}.`,
+            'publishTemplateSuite({ pluginName }) expects the vendor folder name, e.g. \'plugin-search\' ' +
+                `(templates land in views/vendor/<pluginName>/), got ${JSON.stringify(pluginName)}.`,
         )
     }
     if (!Array.isArray(templates) || templates.length === 0 || !templates.every(isRelative)) {
         throw new TypeError(
-            `publishTemplateSuite({ templates }) expects a non-empty array of paths relative to views/, e.g. ['search.pug', 'partials/tag-cloud.pug'], got ${JSON.stringify(templates)}.`,
+            'publishTemplateSuite({ templates }) expects a non-empty array of paths relative to views/, ' +
+                `e.g. ['search.pug', 'partials/tag-cloud.pug'], got ${JSON.stringify(templates)}.`,
         )
     }
-    if (!Array.isArray(assets) || !assets.every((asset) => isPlainObject(asset) && isRelative(asset.from) && isRelative(asset.to))) {
+    const isAsset = (asset) => isPlainObject(asset) && isRelative(asset.from) && isRelative(asset.to)
+    if (!Array.isArray(assets) || !assets.every(isAsset)) {
         throw new TypeError(
-            `publishTemplateSuite({ assets }) expects an array of { from, to }: from relative to the repo root, to relative to the site's assets folder, e.g. [{ from: 'views/probe.js', to: 'js/probe.js' }], got ${JSON.stringify(assets)}.`,
+            'publishTemplateSuite({ assets }) expects an array of { from, to }: from relative to the repo root, ' +
+                'to relative to the site\'s assets folder, ' +
+                `e.g. [{ from: 'views/probe.js', to: 'js/probe.js' }], got ${JSON.stringify(assets)}.`,
         )
     }
     if (!isRelative(bin)) {
-        throw new TypeError(`publishTemplateSuite({ bin }) expects a path relative to the repo root, e.g. 'bin/publish-template.js', got ${JSON.stringify(bin)}.`)
+        throw new TypeError(
+            'publishTemplateSuite({ bin }) expects a path relative to the repo root, e.g. \'bin/publish-template.js\', ' +
+                `got ${JSON.stringify(bin)}.`,
+        )
     }
     const binPath = path.join(root, bin)
     if (!fs.existsSync(binPath)) {
-        throw new Error(`publishTemplateSuite: the bin ${binPath} does not exist. Pass the script \`npm run publish-template\` runs as { bin }, relative to ${root}.`)
+        throw new Error(
+            `publishTemplateSuite: the bin ${binPath} does not exist. ` +
+                `Pass the script \`npm run publish-template\` runs as { bin }, relative to ${root}.`,
+        )
     }
     return { root, pluginName, templates, assets, bin, binPath }
 }
@@ -86,7 +102,10 @@ function runBin({ bin, binPath }, cwd, args = []) {
 // Where each published file lands, relative to the project: the views and
 // assets folders are the root ones, or `theme/…` on a themed site.
 const templateTargets = ({ pluginName, templates }, prefix = '') =>
-    templates.map((template) => ({ source: `views/${template}`, target: `${prefix}views/vendor/${pluginName}/${template}` }))
+    templates.map((template) => ({
+        source: `views/${template}`,
+        target: `${prefix}views/vendor/${pluginName}/${template}`,
+    }))
 const assetTargets = ({ assets }, prefix = '') =>
     assets.map(({ from, to }) => ({ source: from, target: `${prefix}assets/${to}` }))
 
@@ -102,7 +121,10 @@ function copyProblems(options, dir, targets, why) {
         const sourcePath = path.join(options.root, source)
         const targetPath = path.join(dir, target)
         if (!fs.existsSync(sourcePath)) {
-            problems.push(`${sourcePath} does not exist, yet the suite lists it. Ship the file in the package, or remove it from the suite's templates/assets.`)
+            problems.push(
+                `${sourcePath} does not exist, yet the suite lists it. ` +
+                    'Ship the file in the package, or remove it from the suite\'s templates/assets.',
+            )
         } else if (!fs.existsSync(targetPath)) {
             problems.push(`${target} was not published ${why}. ${options.bin} must copy ${source} there.`)
         } else if (!fs.readFileSync(targetPath).equals(fs.readFileSync(sourcePath))) {
@@ -127,8 +149,12 @@ const editedProject = (targets) => project(Object.fromEntries(targets.map(({ tar
  */
 const lostEdits = (dir, targets, fix) =>
     targets
-        .filter(({ target }) => !fs.existsSync(path.join(dir, target)) || fs.readFileSync(path.join(dir, target), 'utf-8') !== EDITED)
-        .map(({ target }) => `${target} was overwritten or removed without --force, so the site's edits are lost. ${fix}`)
+        .filter(({ target }) => {
+            const file = path.join(dir, target)
+            return !fs.existsSync(file) || fs.readFileSync(file, 'utf-8') !== EDITED
+        })
+        .map(({ target }) =>
+            `${target} was overwritten or removed without --force, so the site's edits are lost. ${fix}`)
 
 const exitProblem = (run, expected) =>
     run.code === 0 ? [] : [`${run.describe}\nExpected exit 0 ${expected}; fix what the output names.`]
@@ -176,7 +202,11 @@ function refusesOutsideProject(options) {
     const run = runBin(options, dir, ['--force'])
     const problems = []
     if (run.code === 0) {
-        problems.push(`${run.describe}\nExpected a non-zero exit outside a Nera project (a package.json without config/app.yaml and pages/). Check the project first, as publishTemplates does with validateNeraProject().`)
+        problems.push(
+            `${run.describe}\n` +
+                'Expected a non-zero exit outside a Nera project (a package.json without config/app.yaml and pages/). ' +
+                'Check the project first, as publishTemplates does with validateNeraProject().',
+        )
     }
     const written = listFiles(dir).filter((file) => !before.includes(file))
     if (written.length > 0) {
@@ -255,7 +285,10 @@ function assetCases(options, asset) {
 export function publishTemplateCases(options) {
     const opts = normalize(options)
     return [
-        { name: `publishes every template to views/vendor/${opts.pluginName}`, check: () => publishesEveryTemplate(opts) },
+        {
+            name: `publishes every template to views/vendor/${opts.pluginName}`,
+            check: () => publishesEveryTemplate(opts),
+        },
         { name: 'skips existing templates without --force', check: () => skipsExistingTemplates(opts) },
         { name: 'overwrites existing templates with --force', check: () => overwritesTemplatesWithForce(opts) },
         { name: 'refuses to publish outside a Nera project', check: () => refusesOutsideProject(opts) },

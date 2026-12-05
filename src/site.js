@@ -64,12 +64,15 @@ export function makeSite({ files = {}, plugins = {} } = {}) {
     for (const [name, entry] of Object.entries(plugins)) {
         if (name === '' || /[\\/]/.test(name)) {
             throw new TypeError(
-                `makeSite: the plugin name ${JSON.stringify(name)} is not a folder name. Use a plain name such as 'sitemap'; it becomes plugins/<name>/index.js.`,
+                `makeSite: the plugin name ${JSON.stringify(name)} is not a folder name. ` +
+                    'Use a plain name such as \'sitemap\'; it becomes plugins/<name>/index.js.',
             )
         }
         if (typeof entry !== 'string' || !path.isAbsolute(entry)) {
             throw new TypeError(
-                `makeSite: the entry file of plugin "${name}" must be an absolute path, got ${JSON.stringify(entry)}. Anchor it on the test file: path.resolve(import.meta.dirname, '../index.js').`,
+                `makeSite: the entry file of plugin "${name}" must be an absolute path, ` +
+                    `got ${JSON.stringify(entry)}. ` +
+                    'Anchor it on the test file: path.resolve(import.meta.dirname, \'../index.js\').',
             )
         }
         if (!fs.existsSync(entry)) {
@@ -111,7 +114,10 @@ function collect(method) {
  */
 export async function buildSite(root) {
     if (typeof root !== 'string' || !path.isAbsolute(root) || !fs.existsSync(root)) {
-        throw new TypeError(`buildSite(root) expects the absolute path of an existing site, got ${JSON.stringify(root)}. Pass the dir makeSite() returned.`)
+        throw new TypeError(
+            `buildSite(root) expects the absolute path of an existing site, got ${JSON.stringify(root)}. ` +
+                'Pass the dir makeSite() returned.',
+        )
     }
     const { default: run } = await import(pathToFileURL(resolveCore('buildSite builds with')).href)
 

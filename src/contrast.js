@@ -13,7 +13,10 @@ const HEX = /^#([0-9a-f]{6})$/i
 export function luminance(hex) {
     const match = typeof hex === 'string' ? HEX.exec(hex) : null
     if (!match) {
-        throw new TypeError(`luminance(hex) expects a #rrggbb colour, got ${JSON.stringify(hex)}. Write short forms and names out, e.g. '#ffffff'.`)
+        throw new TypeError(
+            `luminance(hex) expects a #rrggbb colour, got ${JSON.stringify(hex)}. ` +
+                'Write short forms and names out, e.g. \'#ffffff\'.',
+        )
     }
     const [r, g, b] = [0, 2, 4]
         .map((i) => parseInt(match[1].slice(i, i + 2), 16) / 255)

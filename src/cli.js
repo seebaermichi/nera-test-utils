@@ -90,7 +90,9 @@ function resolveCli(root) {
         if (path.dirname(dir) === dir) break
     }
     throw new Error(
-        `nera() runs the @nera-static/nera installed for ${root}, and there is none. Add it as a devDependency there (npm install --save-dev @nera-static/nera), or pass the repo root that has it: nera(cwd, args, { root: repoRoot }).`,
+        `nera() runs the @nera-static/nera installed for ${root}, and there is none. ` +
+            'Add it as a devDependency there (npm install --save-dev @nera-static/nera), ' +
+            'or pass the repo root that has it: nera(cwd, args, { root: repoRoot }).',
     )
 }
 
@@ -112,13 +114,22 @@ function resolveCli(root) {
  */
 export async function nera(cwd, args, { root = cwd } = {}) {
     if (!isDir(cwd)) {
-        throw new TypeError(`nera(cwd, args) expects cwd as the absolute path of an existing dir, got ${JSON.stringify(cwd)}.`)
+        throw new TypeError(
+            `nera(cwd, args) expects cwd as the absolute path of an existing dir, got ${JSON.stringify(cwd)}.`,
+        )
     }
     if (!Array.isArray(args) || !args.every((arg) => typeof arg === 'string')) {
-        throw new TypeError(`nera(cwd, args) expects args as an array of strings, e.g. ['build', '--check'], got ${JSON.stringify(args)}.`)
+        throw new TypeError(
+            'nera(cwd, args) expects args as an array of strings, e.g. [\'build\', \'--check\'], ' +
+                `got ${JSON.stringify(args)}.`,
+        )
     }
     if (!isDir(root)) {
-        throw new TypeError(`nera(cwd, args, { root }) expects root as the absolute path of an existing dir, got ${JSON.stringify(root)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`)
+        throw new TypeError(
+            'nera(cwd, args, { root }) expects root as the absolute path of an existing dir, ' +
+                `got ${JSON.stringify(root)}. ` +
+                'Anchor it on the test file: path.resolve(import.meta.dirname, \'..\').',
+        )
     }
     const cli = resolveCli(root)
 
@@ -155,14 +166,23 @@ const describeRun = (args, cwd, { code, stdout, stderr }) =>
  */
 export async function scaffoldStarter(repoRoot, name, args = []) {
     if (!isDir(repoRoot)) {
-        throw new TypeError(`scaffoldStarter(repoRoot, name) expects repoRoot as the absolute path of the starter repo, got ${JSON.stringify(repoRoot)}. Anchor it on the test file: path.resolve(import.meta.dirname, '..').`)
+        throw new TypeError(
+            'scaffoldStarter(repoRoot, name) expects repoRoot as the absolute path of the starter repo, ' +
+                `got ${JSON.stringify(repoRoot)}. ` +
+                'Anchor it on the test file: path.resolve(import.meta.dirname, \'..\').',
+        )
     }
     if (typeof name !== 'string' || name === '' || /[\\/]/.test(name)) {
-        throw new TypeError(`scaffoldStarter(repoRoot, name) expects name as a folder name without path separators, got ${JSON.stringify(name)}.`)
+        throw new TypeError(
+            'scaffoldStarter(repoRoot, name) expects name as a folder name without path separators, ' +
+                `got ${JSON.stringify(name)}.`,
+        )
     }
     const modules = path.join(repoRoot, 'node_modules')
     if (!fs.existsSync(modules)) {
-        throw new Error(`scaffoldStarter: ${repoRoot} has no node_modules to link into the site. Run npm install there first.`)
+        throw new Error(
+            `scaffoldStarter: ${repoRoot} has no node_modules to link into the site. Run npm install there first.`,
+        )
     }
 
     const dir = tempDir('nera-starter-')
@@ -198,7 +218,8 @@ export async function expectCleanBuild(site, options = {}) {
         const where = describeRun(args, site, result)
         expect(result.code, where).toBe(0)
         expect(out, where).toContain('No problems found')
-        expect(out, `${where}\nThe output holds a warning or an error mark; fix what it names.`).not.toMatch(UNCLEAN_LOG)
+        const unclean = `${where}\nThe output holds a warning or an error mark; fix what it names.`
+        expect(out, unclean).not.toMatch(UNCLEAN_LOG)
     }
 
     for (const args of [['build', '--check', '--json'], ['validate', '--json']]) {

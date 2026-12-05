@@ -35,7 +35,8 @@ function kindOf(value) {
 export function neraConfig(test = {}) {
     if (!isPlainObject(test)) {
         throw new TypeError(
-            `neraConfig(test) expects a plain object of vitest "test" options, got ${kindOf(test)}. Pass e.g. neraConfig({ testTimeout: 30000 }) or call neraConfig() with no argument.`,
+            `neraConfig(test) expects a plain object of vitest "test" options, got ${kindOf(test)}. ` +
+                'Pass e.g. neraConfig({ testTimeout: 30000 }) or call neraConfig() with no argument.',
         )
     }
 

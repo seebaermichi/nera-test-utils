@@ -48,7 +48,8 @@ try {
 export function tempDir(prefix = 'nera-test-') {
     if (typeof prefix !== 'string' || prefix === '' || /[\\/]/.test(prefix)) {
         throw new TypeError(
-            `tempDir(prefix) expects a non-empty name without path separators, got ${JSON.stringify(prefix)}. Pass e.g. tempDir('nera-sitemap-'); the dir always goes under os.tmpdir().`,
+            `tempDir(prefix) expects a non-empty name without path separators, got ${JSON.stringify(prefix)}. ` +
+                'Pass e.g. tempDir(\'nera-sitemap-\'); the dir always goes under os.tmpdir().',
         )
     }
     const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)))
@@ -67,12 +68,14 @@ export function tempDir(prefix = 'nera-test-') {
 export function writeFiles(root, files) {
     if (typeof root !== 'string' || !path.isAbsolute(root)) {
         throw new TypeError(
-            `writeFiles(root, files) expects an absolute root dir, got ${JSON.stringify(root)}. Pass the dir tempDir() returned.`,
+            `writeFiles(root, files) expects an absolute root dir, got ${JSON.stringify(root)}. ` +
+                'Pass the dir tempDir() returned.',
         )
     }
     if (!isPlainObject(files)) {
         throw new TypeError(
-            'writeFiles(root, files) expects an object of { \'relative/path\': content | null }, e.g. { \'config/app.yaml\': \'name: Test\\n\' }.',
+            'writeFiles(root, files) expects an object of { \'relative/path\': content | null }, ' +
+                'e.g. { \'config/app.yaml\': \'name: Test\\n\' }.',
         )
     }
 
@@ -89,7 +92,8 @@ export function writeFiles(root, files) {
         }
         if (typeof content !== 'string' && !(content instanceof Uint8Array)) {
             throw new TypeError(
-                `writeFiles: the content of "${rel}" is ${typeof content}. Pass a string, a Buffer, or null to remove the file.`,
+                `writeFiles: the content of "${rel}" is ${typeof content}. ` +
+                    'Pass a string, a Buffer, or null to remove the file.',
             )
         }
         fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -107,9 +111,11 @@ export function writeFiles(root, files) {
  * @returns {string[]}
  */
 export function listFiles(dir, extensions) {
-    if (extensions !== undefined && !(Array.isArray(extensions) && extensions.every((ext) => typeof ext === 'string' && ext.startsWith('.')))) {
+    const isExtension = (ext) => typeof ext === 'string' && ext.startsWith('.')
+    if (extensions !== undefined && !(Array.isArray(extensions) && extensions.every(isExtension))) {
         throw new TypeError(
-            `listFiles(dir, extensions) expects extensions as an array like ['.html', '.css'], got ${JSON.stringify(extensions)}.`,
+            'listFiles(dir, extensions) expects extensions as an array like [\'.html\', \'.css\'], ' +
+                `got ${JSON.stringify(extensions)}.`,
         )
     }
 
