@@ -41,7 +41,9 @@ pluginClassesSuite(options())
 
 describe('pluginClassesCases', () => {
     it('generates the floor case and the classes case per plugin', () => {
-        expect(pluginClassesCases(options()).map(({ name }) => name)).toEqual([TAGS_FLOOR, TAGS_CLASSES, NAV_FLOOR, NAV_CLASSES])
+        expect(pluginClassesCases(options()).map(({ name }) => name)).toEqual([
+            TAGS_FLOOR, TAGS_CLASSES, NAV_FLOOR, NAV_CLASSES,
+        ])
     })
 
     it('finds no problem in plugins installed at their floor that render every class', () => {
@@ -52,7 +54,9 @@ describe('pluginClassesCases', () => {
         for (const version of ['3.5.0', '4.4.1', '3.4.0', '3.4.1-beta.1']) {
             const root = theme({ 'node_modules/@nera-static/plugin-tags/package.json': pkg('@nera-static/plugin-tags', version) })
             expect(problemsOf(options({ root }))[TAGS_FLOOR], version).toEqual([
-                `@nera-static/plugin-tags is installed at ${version}, not at its peer floor 3.4.1 (any patch from it). Pin the devDependency to the floor, so the test reads the classes the theme promises to support.`,
+                `@nera-static/plugin-tags is installed at ${version}, not at its peer floor 3.4.1 ` +
+                    '(any patch from it). Pin the devDependency to the floor, ' +
+                    'so the test reads the classes the theme promises to support.',
             ])
         }
     })
@@ -60,7 +64,12 @@ describe('pluginClassesCases', () => {
     it('reports a plugin that is not installed in both cases', () => {
         const root = theme({ 'node_modules/@nera-static/plugin-tags/package.json': null, 'node_modules/@nera-static/plugin-tags/views/tag-cloud.pug': null, 'node_modules/@nera-static/plugin-tags/node_modules/dep/index.js': null })
         const problems = problemsOf(options({ root }))
-        expect(problems[TAGS_FLOOR]).toEqual([expect.stringMatching(/^@nera-static\/plugin-tags is not installed: .*package\.json does not exist\. Add it as a devDependency at its peer floor/)])
+        expect(problems[TAGS_FLOOR]).toEqual([
+            expect.stringMatching(
+                '^@nera-static/plugin-tags is not installed: .*package\\.json does not exist\\. ' +
+                    'Add it as a devDependency at its peer floor',
+            ),
+        ])
         const gone = problemsOf(options({ plugins: { ...PLUGINS, '@nera-static/plugin-search': { range: '^2.4.0', classes: ['search'] } } }))
         expect(gone['@nera-static/plugin-search: every class the theme styles is in the package']).toEqual([expect.stringMatching(/^@nera-static\/plugin-search is not installed: .*plugin-search does not exist\./)])
     })
@@ -88,7 +97,8 @@ describe('pluginClassesCases', () => {
     it('refuses options it cannot run with, saying what to pass', () => {
         expect(() => pluginClassesCases(options({ root: './theme' }))).toThrow(/pluginClassesSuite\(\{ root \}\) expects the absolute path of the theme repo/)
         for (const plugins of [undefined, {}, []]) {
-            expect(() => pluginClassesCases(options({ plugins }))).toThrow(/pluginClassesSuite\(\{ plugins \}\) expects the plugins the theme styles/)
+            expect(() => pluginClassesCases(options({ plugins })))
+                .toThrow(/pluginClassesSuite\(\{ plugins \}\) expects the plugins the theme styles/)
         }
         expect(() => pluginClassesCases(options({ plugins: { 'Plugin Tags': PLUGINS['@nera-static/plugin-tags'] } }))).toThrow(/expects package names as keys/)
         for (const range of ['3.4.1', '>=3.4.1', '^3.4']) {

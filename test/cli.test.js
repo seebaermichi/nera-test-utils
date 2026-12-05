@@ -109,7 +109,9 @@ describe('nera', () => {
         const dir = tempDir('nera-cli-')
 
         await expect(nera(dir, ['build'])).rejects.toThrow(
-            `nera() runs the @nera-static/nera installed for ${dir}, and there is none. Add it as a devDependency there (npm install --save-dev @nera-static/nera), or pass the repo root that has it: nera(cwd, args, { root: repoRoot }).`,
+            `nera() runs the @nera-static/nera installed for ${dir}, and there is none. ` +
+                'Add it as a devDependency there (npm install --save-dev @nera-static/nera), ' +
+                'or pass the repo root that has it: nera(cwd, args, { root: repoRoot }).',
         )
     })
 

@@ -94,7 +94,8 @@ describe('writeFiles', () => {
         const root = tempDir('nera-files-')
         const sibling = tempDir('nera-files-')
 
-        expect(() => writeFiles(root, { [`../${path.basename(sibling)}`]: null })).toThrow(/points outside .* without "\.\."/)
+        expect(() => writeFiles(root, { [`../${path.basename(sibling)}`]: null }))
+            .toThrow(/points outside .* without "\.\."/)
         expect(() => writeFiles(root, { '.': null })).toThrow(/points outside/)
         expect(() => writeFiles(root, { [path.join(sibling, 'x.txt')]: 'x' })).toThrow(/points outside/)
         expect(fs.existsSync(sibling)).toBe(true)

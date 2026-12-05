@@ -30,7 +30,10 @@ describe('loadCoreYaml', () => {
     it('says to install core when it cannot be found', () => {
         const nowhere = path.join(tempDir('nera-yaml-'), 'index.js')
 
-        expect(() => loadCoreYaml(nowhere)).toThrow(/yaml package of @nera-static\/core, which is not installed.*npm install --save-dev @nera-static\/core/)
+        expect(() => loadCoreYaml(nowhere)).toThrow(new RegExp(
+            'yaml package of @nera-static/core, which is not installed.*' +
+                'npm install --save-dev @nera-static/core',
+        ))
     })
 })
 

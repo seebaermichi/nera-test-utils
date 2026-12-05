@@ -17,7 +17,12 @@ import { publishAsset, publishTemplates } from '@nera-static/plugin-utils'
 
 const sourceDir = path.resolve(import.meta.dirname, '../views')
 const force = ${force}
-const ok = publishTemplates({ pluginName: 'plugin-probe', sourceDir, templateFiles: ${JSON.stringify(templateFiles)}, force })
+const ok = publishTemplates({
+    pluginName: 'plugin-probe',
+    sourceDir,
+    templateFiles: ${JSON.stringify(templateFiles)},
+    force,
+})
     && publishAsset({ sourceFile: path.join(sourceDir, 'client.js'), targetPath: 'js/client.js', force })
 process.exit(ok ? 0 : 1)
 `
@@ -29,7 +34,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const views = path.resolve(import.meta.dirname, '../views')
-for (const [from, to] of [['a.pug', 'views/vendor/plugin-probe/a.pug'], ['partials/b.pug', 'views/vendor/plugin-probe/partials/b.pug'], ['client.js', 'assets/js/client.js']]) {
+const copies = [
+    ['a.pug', 'views/vendor/plugin-probe/a.pug'],
+    ['partials/b.pug', 'views/vendor/plugin-probe/partials/b.pug'],
+    ['client.js', 'assets/js/client.js'],
+]
+for (const [from, to] of copies) {
     fs.mkdirSync(path.dirname(to), { recursive: true })
     fs.copyFileSync(path.join(views, from), to)
 }
@@ -80,10 +90,13 @@ describe('publishTemplateCases', () => {
         const problems = problemsOf(options(plugin(goodBin({ force: 'false' }))))
 
         expect(problems['overwrites existing templates with --force']).toEqual([
-            expect.stringMatching(/^views\/vendor\/plugin-probe\/a\.pug does not hold views\/a\.pug with --force over an edited copy\. bin\/publish-template\.js must copy the file unchanged\.$/),
+            'views/vendor/plugin-probe/a.pug does not hold views/a.pug with --force over an edited copy. ' +
+                'bin/publish-template.js must copy the file unchanged.',
             expect.stringMatching(/^views\/vendor\/plugin-probe\/partials\/b\.pug does not hold/),
         ])
-        expect(problems['overwrites assets/js/client.js with --force']).toEqual([expect.stringMatching(/^assets\/js\/client\.js does not hold views\/client\.js/)])
+        expect(problems['overwrites assets/js/client.js with --force']).toEqual([
+            expect.stringMatching(/^assets\/js\/client\.js does not hold views\/client\.js/),
+        ])
         expect(problems['skips existing templates without --force']).toEqual([])
     })
 
@@ -91,10 +104,15 @@ describe('publishTemplateCases', () => {
         const problems = problemsOf(options(plugin(goodBin({ force: 'true' }))))
 
         expect(problems['skips existing templates without --force']).toEqual([
-            expect.stringMatching(/^views\/vendor\/plugin-probe\/a\.pug was overwritten or removed without --force, so the site's edits are lost\. Publish over an existing copy only when --force is given/),
+            expect.stringMatching(
+                '^views/vendor/plugin-probe/a\\.pug was overwritten or removed without --force, ' +
+                    'so the site\'s edits are lost\\. Publish over an existing copy only when --force is given',
+            ),
             expect.stringMatching(/^views\/vendor\/plugin-probe\/partials\/b\.pug was overwritten or removed/),
         ])
-        expect(problems['skips an existing assets/js/client.js']).toEqual([expect.stringMatching(/^assets\/js\/client\.js was overwritten or removed without --force.*publishAsset/)])
+        expect(problems['skips an existing assets/js/client.js']).toEqual([
+            expect.stringMatching(/^assets\/js\/client\.js was overwritten or removed without --force.*publishAsset/),
+        ])
         expect(problems['overwrites existing templates with --force']).toEqual([])
     })
 
@@ -106,9 +124,15 @@ describe('publishTemplateCases', () => {
             'bin/publish-template.js wrote assets/js/client.js, views/vendor/plugin-probe/a.pug, views/vendor/plugin-probe/partials/b.pug outside a Nera project. Check the project before copying anything.',
         ])
         const themed = problems['publishes into theme/ on a themed site']
-        expect(themed).toContainEqual(expect.stringMatching(/^theme\/views\/vendor\/plugin-probe\/a\.pug was not published on a themed site \(a theme\/ folder\); resolve the folder with plugin-utils >= 1\.5\.0/))
+        expect(themed).toContainEqual(expect.stringMatching(
+            '^theme/views/vendor/plugin-probe/a\\.pug was not published on a themed site \\(a theme/ folder\\); ' +
+                'resolve the folder with plugin-utils >= 1\\.5\\.0',
+        ))
         expect(themed).toContainEqual(expect.stringMatching(/^theme\/assets\/js\/client\.js was not published/))
-        expect(themed.at(-1)).toMatch(/^bin\/publish-template\.js wrote assets\/js\/client\.js, views\/vendor\/plugin-probe\/a\.pug, views\/vendor\/plugin-probe\/partials\/b\.pug into the root folders on a themed site/)
+        expect(themed.at(-1)).toMatch(new RegExp(
+            '^bin/publish-template\\.js wrote assets/js/client\\.js, views/vendor/plugin-probe/a\\.pug, ' +
+                'views/vendor/plugin-probe/partials/b\\.pug into the root folders on a themed site',
+        ))
         expect(problems['publishes every template to views/vendor/plugin-probe']).toEqual([])
     })
 
@@ -143,8 +167,10 @@ describe('publishTemplateCases', () => {
         const root = plugin()
 
         expect(() => publishTemplateCases(options('plugin'))).toThrow(/expects the absolute path of the plugin repo.*import\.meta\.dirname/)
-        expect(() => publishTemplateCases(options(root, { pluginName: 'vendor/plugin-probe' }))).toThrow(/expects the vendor folder name, e\.g\. 'plugin-search'/)
-        expect(() => publishTemplateCases(options(root, { templates: [] }))).toThrow(/non-empty array of paths relative to views\//)
+        expect(() => publishTemplateCases(options(root, { pluginName: 'vendor/plugin-probe' })))
+            .toThrow(/expects the vendor folder name, e\.g\. 'plugin-search'/)
+        expect(() => publishTemplateCases(options(root, { templates: [] })))
+            .toThrow(/non-empty array of paths relative to views\//)
         expect(() => publishTemplateCases(options(root, { templates: ['../a.pug'] }))).toThrow(/non-empty array of paths relative to views\//)
         expect(() => publishTemplateCases(options(root, { assets: [{ from: 'views/client.js' }] }))).toThrow(/expects an array of \{ from, to \}/)
         expect(() => publishTemplateCases(options(root, { bin: 'bin/missing.js' }))).toThrow(`the bin ${path.join(root, 'bin/missing.js')} does not exist`)

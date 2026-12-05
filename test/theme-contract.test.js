@@ -91,7 +91,9 @@ contractSuite(options())
 
 describe('contractCases', () => {
     it('generates every case, the optional ones only with their option', () => {
-        expect(contractCases(options()).map(({ name }) => name)).toEqual([VIEWS, SEAMS, PAGES, BLOCKS, HELPERS_CASE, VENDOR, KEYS, VALUES, CLASSES, ABSENT, DATA, CONTENT, T_KEYS])
+        expect(contractCases(options()).map(({ name }) => name)).toEqual([
+            VIEWS, SEAMS, PAGES, BLOCKS, HELPERS_CASE, VENDOR, KEYS, VALUES, CLASSES, ABSENT, DATA, CONTENT, T_KEYS,
+        ])
         const bare = options({ filledSeams: undefined, withdrawnSeams: undefined, globals: undefined, values: undefined, computedClasses: undefined, absentClasses: undefined, pluginData: undefined, contentOutputOnly: undefined, classes: ['skip-link'] })
         expect(contractCases(bare).map(({ name }) => name)).toEqual([VIEWS, 'ships every seam empty', PAGES, BLOCKS, 'defines the helpers and no other top-level name than them', VENDOR, KEYS, CLASSES, T_KEYS])
     })
@@ -109,7 +111,9 @@ describe('contractCases', () => {
             'views/partials/head-extra.pug holds markup ("link(rel=\'x\')"). A seam ships empty, with //- comments only; list it under { filledSeams } if its default is contract.',
             'views/partials/hero-media.pug exists, but the seam was withdrawn. Remove it.',
         ])
-        expect(problemsOf(options({ filledSeams: [] }))[SEAMS]).toEqual([expect.stringMatching(/^views\/partials\/tag-overview\.pug holds markup \("ul\.tag-overview"\)/)])
+        expect(problemsOf(options({ filledSeams: [] }))[SEAMS]).toEqual([
+            expect.stringMatching(/^views\/partials\/tag-overview\.pug holds markup \("ul\.tag-overview"\)/),
+        ])
     })
 
     it('reports a page type that is missing, does not extend the layout or does not fill block main, and accepts a root-absolute extends', () => {
@@ -199,7 +203,10 @@ describe('contractCases', () => {
     it('refuses options it cannot run with, saying what to pass', () => {
         expect(() => contractCases(options({ root: 'theme' }))).toThrow(/contractSuite\(\{ root \}\) expects the absolute path of the theme repo/)
         for (const option of ['views', 'seams', 'pageTypes']) {
-            expect(() => contractCases(options({ [option]: [] }))).toThrow(new RegExp(`contractSuite\\(\\{ ${option} \\}\\) expects a non-empty array such as \\['partials/header\\.pug'\\]`))
+            expect(() => contractCases(options({ [option]: [] }))).toThrow(new RegExp(
+                `contractSuite\\(\\{ ${option} \\}\\) ` +
+                    'expects a non-empty array such as \\[\'partials/header\\.pug\'\\]',
+            ))
         }
         expect(() => contractCases(options({ views: ['../x.pug'] }))).toThrow(/contractSuite\(\{ views \}\) expects/)
         expect(() => contractCases(options({ withdrawnSeams: ['hero-media'] }))).toThrow(/contractSuite\(\{ withdrawnSeams \}\) expects an array/)
@@ -210,11 +217,13 @@ describe('contractCases', () => {
         expect(() => contractCases(options({ tKeys: [''] }))).toThrow(/contractSuite\(\{ tKeys \}\)/)
         expect(() => contractCases(options({ pluginData: ['meta.nav'] }))).toThrow(/contractSuite\(\{ pluginData \}\)/)
         for (const tokens of [undefined, {}, { color: [] }, { color: 'bg' }]) {
-            expect(() => contractCases(options({ tokens }))).toThrow(/contractSuite\(\{ tokens \}\) expects the token names per group/)
+            expect(() => contractCases(options({ tokens })))
+                .toThrow(/contractSuite\(\{ tokens \}\) expects the token names per group/)
         }
         expect(() => contractCases(options({ values: { 'tokens..x': 1 } }))).toThrow(/contractSuite\(\{ values \}\) expects config defaults by dotted key/)
         expect(() => contractCases(options({ computedClasses: { 'card__cover--red': [] } }))).toThrow(/contractSuite\(\{ computedClasses \}\) expects the source that builds each class/)
-        expect(() => contractCases(options({ classes: [] }))).toThrow(/contractSuite\(\{ classes \}\) expects a non-empty array of class names/)
+        expect(() => contractCases(options({ classes: [] })))
+            .toThrow(/contractSuite\(\{ classes \}\) expects a non-empty array of class names/)
         expect(() => contractCases(options({ absentClasses: ['.post-nav'] }))).toThrow(/contractSuite\(\{ absentClasses \}\) expects an array of class names/)
         expect(() => contractCases(options({ layout: 'layout.html' }))).toThrow(/contractSuite\(\{ layout \}\) expects a \.pug file relative to views\//)
         expect(() => contractCases(options({ css: '/abs.css' }))).toThrow(/contractSuite\(\{ css \}\) expects a file relative to root/)

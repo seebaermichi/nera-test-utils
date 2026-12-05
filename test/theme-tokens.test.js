@@ -53,8 +53,12 @@ tokensSuite(options())
 
 describe('tokensCases', () => {
     it('generates the config and build cases, the injected case and the two stylesheet cases', () => {
-        expect(tokensCases(options()).map(({ name }) => name)).toEqual([READS, DEFAULTS, OVERRIDE, INJECTED, CSS_READS, CSS_APPLIES])
-        expect(tokensCases(options({ injected: undefined, css: null })).map(({ name }) => name)).toEqual([READS, DEFAULTS, OVERRIDE])
+        expect(tokensCases(options()).map(({ name }) => name)).toEqual([
+            READS, DEFAULTS, OVERRIDE, INJECTED, CSS_READS, CSS_APPLIES,
+        ])
+        expect(tokensCases(options({ injected: undefined, css: null })).map(({ name }) => name)).toEqual([
+            READS, DEFAULTS, OVERRIDE,
+        ])
     })
 
     it('finds no problem in a theme and builds that keep the token contract', () => {
@@ -69,7 +73,10 @@ describe('tokensCases', () => {
             'config/theme.yaml defines tokens.color.injected, the token the overrides variant injects. Inject a site token the theme does not define.',
         ])
         expect(problemsOf(options({ override: { token: 'color.accent', value: '#aa0000' } }))[READS]).toEqual([
-            expect.stringMatching(/--theme-color-accent defaults to #aa0000, the override's own value, so the override proves nothing\./),
+            expect.stringMatching(
+                '--theme-color-accent defaults to #aa0000, the override\'s own value, ' +
+                    'so the override proves nothing\\.',
+            ),
         ])
     })
 
@@ -155,7 +162,11 @@ describe('tokensCases', () => {
         const missing = path.join(tempDir('nera-tokens-'), 'public')
         const root = theme({ 'assets/css/theme.css': null })
         const problems = problemsOf(options({ root, defaults: missing, overrides: missing }))
-        for (const name of [DEFAULTS, OVERRIDE, INJECTED]) expect(problems[name]).toEqual([expect.stringMatching(/does not exist: the (default|overrides) build wrote no public\/ dir/)])
+        for (const name of [DEFAULTS, OVERRIDE, INJECTED]) {
+            expect(problems[name]).toEqual([
+                expect.stringMatching(/does not exist: the (default|overrides) build wrote no public\/ dir/),
+            ])
+        }
         for (const name of [CSS_READS, CSS_APPLIES]) {
             expect(problems[name]).toEqual([`${path.join(root, 'assets/css/theme.css')} does not exist. Pass the theme's stylesheet as { css } relative to ${root}, or css: null to skip the stylesheet cases.`])
         }
@@ -163,10 +174,12 @@ describe('tokensCases', () => {
 
     it('refuses options it cannot run with, saying what to pass', () => {
         expect(() => tokensCases(options({ root: 'theme' }))).toThrow(/tokensSuite\(\{ root \}\) expects the absolute path of the theme repo/)
-        expect(() => tokensCases(options({ defaults: undefined }))).toThrow(/tokensSuite\(\{ defaults \}\) expects .*builds\.default\.public/)
+        expect(() => tokensCases(options({ defaults: undefined })))
+            .toThrow(/tokensSuite\(\{ defaults \}\) expects .*builds\.default\.public/)
         expect(() => tokensCases(options({ overrides: 'x' }))).toThrow(/tokensSuite\(\{ overrides \}\) expects .*builds\.overrides\.public/)
         for (const prefix of [undefined, 'theme', '--theme-']) {
-            expect(() => tokensCases(options({ prefix }))).toThrow(/tokensSuite\(\{ prefix \}\) expects the custom-property prefix/)
+            expect(() => tokensCases(options({ prefix })))
+                .toThrow(/tokensSuite\(\{ prefix \}\) expects the custom-property prefix/)
         }
         expect(() => tokensCases(options({ override: { token: 'accent', value: '#006400' } }))).toThrow(/tokensSuite\(\{ override \}\) expects the token the overrides variant sets as \{ token: 'group\.name', value \}/)
         expect(() => tokensCases(options({ injected: { token: 'color.injected', value: 'red' } }))).toThrow(/tokensSuite\(\{ injected \}\) expects .* with a \} in its value/)

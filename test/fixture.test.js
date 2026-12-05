@@ -222,7 +222,8 @@ describe('buildVariants', () => {
         const root = themeRepo()
 
         await expect(buildVariants({ root: 'repo', variants: { default: null } })).rejects.toThrow(/expects root as the absolute path/)
-        await expect(buildVariants({ root, variants: {} })).rejects.toThrow(/expects an object of \{ name: mutate \| null \} with at least one entry/)
+        await expect(buildVariants({ root, variants: {} }))
+            .rejects.toThrow(/expects an object of \{ name: mutate \| null \} with at least one entry/)
         await expect(buildVariants({ root, variants: { default: null }, fixture: 'nope' })).rejects.toThrow(/the fixture .*nope does not exist/)
     })
 })

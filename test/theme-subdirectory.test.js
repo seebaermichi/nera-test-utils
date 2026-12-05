@@ -17,7 +17,11 @@ const html = ({ head = '<link rel="stylesheet" href="/sub/css/theme.css">', bran
       <a href="https://example.org/">External</a> <a href="mailto:a@example.org">Mail</a> <a href="tel:+49">Call</a> <a href="#top">Top</a> <a href="//cdn.example.org/">CDN</a> <img src="data:image/gif;base64,R0lGOD" alt="">
       ${body}
     </main>
-    <footer><nav class="site-footer__legal"><a href="/sub/imprint.html">Imprint</a><a href="/sub/privacy.html">Privacy</a></nav></footer>
+    <footer>
+      <nav class="site-footer__legal">
+        <a href="/sub/imprint.html">Imprint</a><a href="/sub/privacy.html">Privacy</a>
+      </nav>
+    </footer>
   </body>
 </html>
 `
@@ -66,7 +70,10 @@ describe('subdirectoryCases', () => {
             'de/index.html: href="/about.html" does not start with /sub/. Build the URL with app.base_path (or a helper that adds it), never as a literal root path.',
             expect.stringMatching(/^de\/index\.html: src="js\/app\.js" does not start with \/sub\//),
             'de/index.html: srcset candidate "/img/b-400.jpg 400w" does not start with /sub/. Build every candidate with app.base_path.',
-            expect.stringMatching(/: 15 local href\/src values \(not http\(s\):, \/\/, data:, mailto:, tel: or #\) over all pages, expected at least 100\./),
+            expect.stringMatching(
+                ': 15 local href/src values \\(not http\\(s\\):, //, data:, mailto:, tel: or #\\) over all pages, ' +
+                    'expected at least 100\\.',
+            ),
         ])
     })
 
@@ -109,14 +116,17 @@ describe('subdirectoryCases', () => {
     it('reports a build without public/ in the page cases', () => {
         const missing = path.join(tempDir('nera-subdirectory-'), 'public')
         const problems = problemsOf(options({ publicDir: missing, fonts: undefined }))
-        expect(problems[PREFIXES]).toEqual([expect.stringMatching(/does not exist: the build with base_path wrote no public\/ dir/)])
+        expect(problems[PREFIXES]).toEqual([
+            expect.stringMatching(/does not exist: the build with base_path wrote no public\/ dir/),
+        ])
         expect(problems[LINKS]).toEqual(problems[PREFIXES])
     })
 
     it('refuses options it cannot run with, saying what to pass', () => {
         expect(() => subdirectoryCases(options({ publicDir: 'public' }))).toThrow(/subdirectorySuite\(\{ publicDir \}\) expects .*builds\.sub\.public/)
         for (const basePath of [undefined, 'sub', '/sub/', '/']) {
-            expect(() => subdirectoryCases(options({ basePath }))).toThrow(/subdirectorySuite\(\{ basePath \}\) expects the base_path the variant sets/)
+            expect(() => subdirectoryCases(options({ basePath })))
+                .toThrow(/subdirectorySuite\(\{ basePath \}\) expects the base_path the variant sets/)
         }
         expect(() => subdirectoryCases(options({ minUrls: 0 }))).toThrow(/subdirectorySuite\(\{ minUrls \}\)/)
         expect(() => subdirectoryCases(options({ stylesheet: '/css/theme.css' }))).toThrow(/subdirectorySuite\(\{ stylesheet \}\) expects the theme's stylesheet relative to public\//)

@@ -50,7 +50,10 @@ describe('overrideCases', () => {
         }))[RENDERS]
         expect(problems).toEqual([
             'a.html: no <footer class="site-footer">. The theme\'s layout must render the footer the override goes into.',
-            expect.stringMatching(/^b\.html: footer\.site-footer does not contain the marker <!-- fixture: footer-extra override-->\. Include the overridable partial/),
+            expect.stringMatching(
+                '^b\\.html: footer\\.site-footer does not contain the marker ' +
+                    '<!-- fixture: footer-extra override-->\\. Include the overridable partial',
+            ),
             'c.html: the marker <!-- fixture: footer-extra override--> appears 2 times, expected once. Include the overridable partial exactly once.',
         ])
     })
@@ -71,7 +74,8 @@ describe('overrideCases', () => {
         ])
         const missing = path.join(tempDir('nera-override-'), 'public')
         expect(problemsOf(options({ overridden: missing }))[RENDERS]).toEqual([
-            `${missing} does not exist: the build with the override wrote no public/ dir. Read its build.stdout/build.stderr from inject('builds') for the reason.`,
+            `${missing} does not exist: the build with the override wrote no public/ dir. ` +
+                'Read its build.stdout/build.stderr from inject(\'builds\') for the reason.',
         ])
         expect(problemsOf(options({ overridden: tempDir('nera-override-') }))[RENDERS]).toEqual([
             expect.stringMatching(/ holds no \.html page: the build with the override rendered nothing\./),
@@ -84,7 +88,10 @@ describe('overrideCases', () => {
         }))[FALLS_BACK]
         expect(problems).toEqual([
             'de/index.html: .site-footer__legal is missing from footer.site-footer without the override. The theme\'s footer must render it on its own.',
-            expect.stringMatching(/^index\.html: holds the marker <!-- fixture: footer-extra override--> in the build without the override\./),
+            expect.stringMatching(
+                '^index\\.html: holds the marker <!-- fixture: footer-extra override--> ' +
+                    'in the build without the override\\.',
+            ),
             'x.html: no <footer class="site-footer"> without the override. The theme\'s partial must be a working default.',
         ])
     })
@@ -97,12 +104,14 @@ describe('overrideCases', () => {
 
     it('refuses options it cannot run with, saying what to pass', () => {
         expect(() => overrideCases(options({ overridden: 'public' }))).toThrow(/overrideSuite\(\{ overridden \}\) expects the absolute public\/ dir of a build, e\.g\. builds\.default\.public/)
-        expect(() => overrideCases(options({ fallback: null }))).toThrow(/overrideSuite\(\{ fallback \}\) expects .*builds\.noplugins\.public/)
+        expect(() => overrideCases(options({ fallback: null })))
+            .toThrow(/overrideSuite\(\{ fallback \}\) expects .*builds\.noplugins\.public/)
         expect(() => overrideCases(options({ marker: ' ' }))).toThrow(/overrideSuite\(\{ marker \}\) expects the exact text/)
         expect(() => overrideCases(options({ footerClass: 'site footer' }))).toThrow(/overrideSuite\(\{ footerClass \}\) expects one class name/)
         expect(() => overrideCases(options({ before: 'address' }))).toThrow(/overrideSuite\(\{ before \}\) expects class names/)
         expect(() => overrideCases(options({ after: ['a b'] }))).toThrow(/overrideSuite\(\{ after \}\) expects class names/)
-        expect(() => overrideCases(options({ minPages: 0 }))).toThrow(/overrideSuite\(\{ minPages \}\) expects the least number of pages/)
+        expect(() => overrideCases(options({ minPages: 0 })))
+            .toThrow(/overrideSuite\(\{ minPages \}\) expects the least number of pages/)
         expect(() => overrideCases()).toThrow(/overrideSuite\(\{ overridden \}\)/)
     })
 })
