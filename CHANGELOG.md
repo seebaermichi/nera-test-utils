@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-07
+
+### Added
+
+-   `@nera-static/test-utils/theme` exports the edits of a variant the business themes defined in their own `test/variants.js`: `editFile(file, change)`, `replaceOnce(text, pattern, replacement)` (throws unless the pattern matches exactly once), `afterSlug(site, page, lines)` (frontmatter after a page's `slug:` line) and `withoutBusiness(site, keys)` (keys of `business` removed from `config/app.yaml`).
+
 ## [1.1.1] - 2026-12-03
 
 ### Changed

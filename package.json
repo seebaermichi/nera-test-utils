@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/test-utils",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "description": "Shared test helpers, test suites and the canonical vitest preset for Nera plugins, themes, starters and tools.",
     "type": "module",
     "exports": {

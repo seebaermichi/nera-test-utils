@@ -39,7 +39,7 @@ Requires Node.js 22.12.0 or later, like `@nera-static/core`, `@nera-static/nera`
 | Import | Holds |
 |---|---|
 | `@nera-static/test-utils` | the helpers and `publishTemplateSuite` |
-| `@nera-static/test-utils/theme` | fixture mirrors, variant builds, the theme `globalSetup` and the six theme suites |
+| `@nera-static/test-utils/theme` | fixture mirrors, variant builds and their edits, the theme `globalSetup` and the six theme suites |
 | `@nera-static/test-utils/vitest` | `neraConfig`, the canonical vitest config |
 
 ## ⚙️ The vitest config
@@ -313,6 +313,33 @@ export default neraConfig({
 })
 ```
 
+### Variant edits
+
+For the `mutate(site)` of a variant. Each throws when its anchor is gone, so a variant cannot silently build the fixture unchanged after the fixture moved on.
+
+#### `editFile(file, change)`
+
+Rewrites `file` with `change(text)`, the new text made from the old one.
+
+#### `replaceOnce(text, pattern, replacement)` → `string`
+
+`text.replace(pattern, replacement)` that throws unless the RegExp `pattern` matches exactly once (counted as if it had the `g` flag).
+
+#### `afterSlug(site, page, lines)`
+
+Adds the frontmatter `lines` (an array of strings) right after the `slug:` line of `<site>/pages/<page>`; a page without one throws.
+
+#### `withoutBusiness(site, keys)`
+
+Removes the `keys` of `business` from `<site>/config/app.yaml` and writes the file back as JSON (which is YAML; comments are lost). A file without a `business` map throws.
+
+```js
+nohours: (site) => withoutBusiness(site, ['hours', 'hours_note']),
+facts: (site) => afterSlug(site, 'about.md', ['facts: []']),
+reordered: (site) => editFile(path.join(site, 'pages', 'stacks', 'one.md'), (text) =>
+    replaceOnce(text, /^stack_order: \d+$/m, 'stack_order: 2')),
+```
+
 ### The theme suites
 
 Each suite registers one `describe` with one test per case, and every failure names the file, selector or value and what to change. The build suites take the `public` directories of a `buildVariants` result; the source suites take the repo `root` and the theme's own lists. Nothing about a particular theme is a default except file locations. A missing file or an empty build is a failing case, not a crash; bad options throw when the suite is registered.
@@ -446,6 +473,7 @@ Two cases per plugin: installed at the major.minor of its floor, with a patch at
 | a spy on `console.warn` | `captureConsole('warn')`, or the `warnings` of `buildSite` |
 | the themes' `test/helpers/html.js` | the HTML readers from `@nera-static/test-utils` (same behaviour) |
 | the themes' `makeSite(name, mutate)`, `appendYaml`, `buildVariant` | `mirrorFixture`, `appendYaml`, `buildVariants` from `./theme` |
+| the business themes' `withoutBusiness`, `editFile`, `replaceOnce`, `afterSlug` in `test/variants.js` | the same names from `./theme` (`replaceOnce` also throws on several matches) |
 | the themes' `test/global-setup.js` | `export const { setup, teardown } = themeGlobalSetup({ root, variants })`; the variants stay yours |
 | the themes' and starters' `parseYaml`, `loadYaml`, `frontmatter` | the same names from `@nera-static/test-utils` (core's parser and options) |
 | a starter's `nera(args, cwd)` with `execFileSync` | `await nera(cwd, args, { root })` |
