@@ -65,9 +65,10 @@ describe('package exports', () => {
         const vitestEntry = await import('@nera-static/test-utils/vitest')
         await import('@nera-static/test-utils')
         await import('@nera-static/test-utils/theme')
+        await import('@nera-static/test-utils/photos')
 
         expect(vitestEntry.neraConfig).toBe(neraConfig)
-        expect(Object.keys(pkg.exports)).toEqual(['.', './theme', './vitest', './package.json'])
+        expect(Object.keys(pkg.exports).sort()).toEqual(['.', './package.json', './photos', './theme', './vitest'])
     })
 
     it('ships every exported module through files', () => {
@@ -77,11 +78,13 @@ describe('package exports', () => {
         }
     })
 
-    it('declares vitest as a required peer and core and nera as optional ones', () => {
-        expect(Object.keys(pkg.peerDependencies).sort()).toEqual(['@nera-static/core', '@nera-static/nera', 'vitest'])
+    it('declares vitest as a required peer and core, nera and sharp as optional ones', () => {
+        expect(Object.keys(pkg.peerDependencies).sort())
+            .toEqual(['@nera-static/core', '@nera-static/nera', 'sharp', 'vitest'])
         expect(pkg.peerDependenciesMeta).toEqual({
             '@nera-static/core': { optional: true },
             '@nera-static/nera': { optional: true },
+            sharp: { optional: true },
         })
     })
 })

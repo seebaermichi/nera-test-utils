@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-08
+
+### Added
+
+-   `@nera-static/test-utils/photos` exports `downscalePhotos({ source, target, longEdge = 2400, quality = 82 })`, the sample-photo step the starters wrote in their own `scripts/downscale-photos.js`: every JPEG of `source` upright, fitted inside the long edge, mozjpeg, without EXIF, GPS or ICC metadata, into `target`; stale JPEGs there are removed, every other file is kept.
+-   `sharp` `^0.35.0` as an optional peer dependency, loaded only by `./photos` on its first call; without it, `downscalePhotos` throws with the install command.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

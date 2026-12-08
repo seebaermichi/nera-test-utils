@@ -27,8 +27,9 @@ npm install --save-dev @nera-static/nera   # nera(), scaffoldStarter, expectClea
 | `vitest` | `^5.0.0` | everything (required) |
 | `@nera-static/core` | `^4.15.0` (optional) | `buildSite`, `parseYaml`, `loadYaml`, `frontmatter`, `contractSuite`, `tokensSuite` |
 | `@nera-static/nera` | `^1.11.0` (optional) | `nera`, `scaffoldStarter`, `expectCleanBuild`, `buildVariants`, `themeGlobalSetup` |
+| `sharp` | `^0.35.0` (optional) | `downscalePhotos` (`@nera-static/test-utils/photos` only) |
 
-No module imports core or the CLI when it is loaded: a helper that needs one resolves it on its first call, from where npm installed it beside this package, and names the install command when it is missing. The YAML helpers use **core's own `yaml` package**, so a test parses exactly as the build does.
+No module imports core, the CLI or sharp when it is loaded: a helper that needs one resolves it on its first call, from where npm installed it beside this package, and names the install command when it is missing. The YAML helpers use **core's own `yaml` package**, so a test parses exactly as the build does.
 
 Two runtime dependencies: [`cheerio`](https://cheerio.js.org/), for `$` and `jsonLd`, because they need a real HTML parser (attributes in any order, nested markup), which the regular-expression readers below deliberately are not; and [`@nera-static/plugin-utils`](https://www.npmjs.com/package/@nera-static/plugin-utils) `^1.8.0`, whose `isPlainObject` and `escapeRegExp` the option checks and suites use, and whose `FRONTMATTER_OPTIONS` and `splitFrontmatter` `frontmatter` uses, so the fleet's generic helpers exist once. An option documented as an object must be a plain one (a literal, parsed YAML or `Object.create(null)`); a `Map` or a class instance throws like any other wrong value.
 
@@ -41,6 +42,7 @@ Requires Node.js 22.12.0 or later, like `@nera-static/core`, `@nera-static/nera`
 | `@nera-static/test-utils` | the helpers and `publishTemplateSuite` |
 | `@nera-static/test-utils/theme` | fixture mirrors, variant builds and their edits, the theme `globalSetup` and the six theme suites |
 | `@nera-static/test-utils/vitest` | `neraConfig`, the canonical vitest config |
+| `@nera-static/test-utils/photos` | `downscalePhotos`, the sample photographs a starter ships |
 
 ## ⚙️ The vitest config
 
@@ -462,6 +464,30 @@ Read from the plugin packages in `<root>/node_modules`.
 
 Two cases per plugin: installed at the major.minor of its floor, with a patch at or above the floor's; every listed class is in the package's `.pug`, `.js` or `.css` files as a whole name.
 
+## 📷 Sample photographs (`@nera-static/test-utils/photos`)
+
+For the starters and themes that ship photographs: downscaled copies of the originals, small enough for the package and still wide enough for `@nera-static/plugin-images`. It needs [`sharp`](https://sharp.pixelplumbing.com/), an optional peer dependency (`npm install --save-dev sharp`); without it, the first call throws with that command. No other entry point loads sharp.
+
+```js
+// scripts/downscale-photos.js
+import path from 'node:path'
+import { downscalePhotos } from '@nera-static/test-utils/photos'
+
+const written = await downscalePhotos({
+    source: path.resolve(import.meta.dirname, '../../nera-theme-tresen/test/site/theme/assets/images'),
+    target: path.resolve(import.meta.dirname, '../theme/assets/images'),
+})
+```
+
+#### `downscalePhotos({ source, target, longEdge = 2400, quality = 82 })` → `Promise<{ file, width, height, size }[]>`
+
+Writes a copy of every JPEG (`.jpg`, `.jpeg`, any case) in the folder `source` into the folder `target` under the same name: turned upright by its EXIF orientation, fitted inside `longEdge` × `longEdge` pixels (never enlarged), saved with mozjpeg at `quality`, and **without EXIF, GPS or ICC metadata**. Both paths are absolute; `target` is created when missing.
+
+-   The JPEGs in `target` that have no original are removed; every other file there (a `CREDITS.md`, an SVG) is kept.
+-   Deterministic: the same originals give the same bytes, so re-running it leaves git clean.
+-   Returns one entry per copy, sorted by file name, with its pixel size and its `size` in bytes, for the script to print.
+-   A missing `source` folder throws; a wrong option throws a `TypeError` that names it.
+
 ## Moving a repo onto test-utils
 
 | Before | After |
@@ -481,6 +507,7 @@ Two cases per plugin: installed at the major.minor of its floor, with a patch at
 | `test/publish-template.test.js` | `publishTemplateSuite({ root, pluginName, templates, assets? })` |
 | the themes' contract, override, coupling, plugin-class, subdirectory and token tests | the six suites; the theme's lists (`test/helpers/contract.js`) stay in the repo |
 | a contrast helper | `contrast(a, b)`, `luminance(hex)` |
+| a starter's `scripts/downscale-photos.js` with its own sharp pipeline | `downscalePhotos({ source, target })` from `./photos`; the folders stay yours |
 
 Where test-utils is stricter than the copies, a red test after the move is a real finding, not a reason to change the options:
 
