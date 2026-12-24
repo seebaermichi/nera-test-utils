@@ -66,9 +66,11 @@ describe('package exports', () => {
         await import('@nera-static/test-utils')
         await import('@nera-static/test-utils/theme')
         await import('@nera-static/test-utils/photos')
+        await import('@nera-static/test-utils/cms')
 
         expect(vitestEntry.neraConfig).toBe(neraConfig)
-        expect(Object.keys(pkg.exports).sort()).toEqual(['.', './package.json', './photos', './theme', './vitest'])
+        expect(Object.keys(pkg.exports).sort())
+            .toEqual(['.', './cms', './package.json', './photos', './theme', './vitest'])
     })
 
     it('ships every exported module through files', () => {

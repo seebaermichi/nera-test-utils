@@ -25,8 +25,8 @@ npm install --save-dev @nera-static/nera   # nera(), scaffoldStarter, expectClea
 | Peer dependency | Range | Needed by |
 |---|---|---|
 | `vitest` | `^5.0.0` | everything (required) |
-| `@nera-static/core` | `^4.15.0` (optional) | `buildSite`, `parseYaml`, `loadYaml`, `frontmatter`, `contractSuite`, `tokensSuite` |
-| `@nera-static/nera` | `^1.11.0` (optional) | `nera`, `scaffoldStarter`, `expectCleanBuild`, `buildVariants`, `themeGlobalSetup` |
+| `@nera-static/core` | `^4.15.0` (optional) | `buildSite`, `parseYaml`, `loadYaml`, `frontmatter`, `contractSuite`, `tokensSuite`, `cmsSuite` |
+| `@nera-static/nera` | `^1.11.0` (optional) | `nera`, `scaffoldStarter`, `expectCleanBuild`, `buildVariants`, `themeGlobalSetup`, `expectSameBuildWithout` |
 | `sharp` | `^0.35.0` (optional) | `downscalePhotos` (`@nera-static/test-utils/photos` only) |
 
 No module imports core, the CLI or sharp when it is loaded: a helper that needs one resolves it on its first call, from where npm installed it beside this package, and names the install command when it is missing. The YAML helpers use **core's own `yaml` package**, so a test parses exactly as the build does.
@@ -43,6 +43,7 @@ Requires Node.js 22.12.0 or later, like `@nera-static/core`, `@nera-static/nera`
 | `@nera-static/test-utils/theme` | fixture mirrors, variant builds and their edits, the theme `globalSetup` and the six theme suites |
 | `@nera-static/test-utils/vitest` | `neraConfig`, the canonical vitest config |
 | `@nera-static/test-utils/photos` | `downscalePhotos`, the sample photographs a starter ships |
+| `@nera-static/test-utils/cms` | `cmsSuite` and `expectSameBuildWithout`, for a starter's `config/cms.yaml` |
 
 ## ⚙️ The vitest config
 
@@ -488,6 +489,64 @@ Writes a copy of every JPEG (`.jpg`, `.jpeg`, any case) in the folder `source` i
 -   Returns one entry per copy, sorted by file name, with its pixel size and its `size` in bytes, for the script to print.
 -   A missing `source` folder throws; a wrong option throws a `TypeError` that names it.
 
+## 📝 A starter's `config/cms.yaml` (`@nera-static/test-utils/cms`)
+
+For a starter that ships a `config/cms.yaml`, the editing schema Nera Pro reads (labels, help texts, field types and a target folder per page type). Nera itself ignores the file.
+
+### `cmsSuite(options)`: `describe('config/cms.yaml')`
+
+```js
+// test/cms.test.js
+import path from 'node:path'
+import { cmsSuite } from '@nera-static/test-utils/cms'
+
+const ROOT = path.resolve(import.meta.dirname, '..')
+
+cmsSuite({
+    file: path.join(ROOT, 'config/cms.yaml'),
+    pages: path.join(ROOT, 'pages'),
+    views: [
+        path.join(ROOT, 'theme/views'),
+        path.join(ROOT, 'node_modules/@nera-static/theme-blog/views'),
+    ],
+    folders: { 'pages/post.pug': 'posts' },
+})
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `file` | (required) | absolute path of the `cms.yaml` |
+| `pages` | (required) | absolute path of the `pages/` folder, or `{ 'pages/index.md': '/absolute/source.md' }` when a variant's pages come from several folders |
+| `views` | (required) | the absolute, existing `views/` folders a layout may come from |
+| `folders` | `{}` | exactly the page types that have a `folder`, with that folder relative to `pages/` |
+| `listLayout` | none | a layout of which each of those folders must hold a page too, e.g. `'pages/list.pug'` |
+| `stringFields` | `[]` | fields that must be `type: string`, because Nera Pro could take a comma in their text for a list |
+| `untypedMappings` | `[]` | fields whose value is a mapping: they must have no `type`, since the format has none for it |
+| `markers` | `{}` | frontmatter that needs no field when it has exactly this value, e.g. `{ type: 'stack' }`; `layout` never needs one |
+| `title` | `'config/cms.yaml'` | the `describe` title, for a starter with one file per variant |
+
+`stringFields` and `untypedMappings` name a field as `'image'` for every page type, or as `'<page type>.<field>'` (`'folder:pages/stacks.title'`) for one. A name no page type declares fails.
+
+A page's type is its `layout`, or `folder:` plus its folder (`folder:pages/stacks`) when it has none. The cases:
+
+1.  the first line is `# Read by Nera Pro only; Nera ignores this file.`, and the file holds `version: 1`, then `page_types`, nothing else;
+2.  it declares exactly the page types of the sample pages;
+3.  every layout it declares is a file in one of `views`;
+4.  `folder` stands exactly where `folders` says, and a page of that type (and of `listLayout`) sits directly in the folder;
+5.  every page type and field has a `label`, a `help` is a text, every key and type is one the format knows, every page type has fields, and none is named `layout` or `lang` (Nera Pro drops those);
+6.  every `list_of_objects` field has labelled `entries`, no other field has any;
+7.  the fields of `stringFields` and `untypedMappings` have the type, or no type, they need (only when one of the two is given);
+8.  every key a sample page writes is a field of its page type, and its value fits: text without a type, an unquoted `YYYY-MM-DD` for `date`, a whole number for `number`, only texts in a `list`, only mappings with declared keys in a `list_of_objects`.
+
+### `expectSameBuildWithout(site, file, options = {})` → `Promise<string[]>`
+
+Asserts that Nera ignores a file of the site: `nera build` publishes the same files, byte for byte, with and without `file` (relative to the absolute `site`), and no file of its name. A failure lists the published files that differ. `file` is put back afterwards, also when the check fails; `public/` stays as the last build left it. The file is gone from `site` while the second build runs, so pass a scaffolded site, not the starter's repo, and give the test a timeout that fits two builds. Returns the published files, sorted, to check that the build held what you expect. `options` (`{ root }`) goes to `nera()`.
+
+```js
+const files = await expectSameBuildWithout(site, 'config/cms.yaml')
+expect(files).toContain('index.html')
+```
+
 ## Moving a repo onto test-utils
 
 | Before | After |
@@ -507,6 +566,8 @@ Writes a copy of every JPEG (`.jpg`, `.jpeg`, any case) in the folder `source` i
 | `test/publish-template.test.js` | `publishTemplateSuite({ root, pluginName, templates, assets? })` |
 | the themes' contract, override, coupling, plugin-class, subdirectory and token tests | the six suites; the theme's lists (`test/helpers/contract.js`) stay in the repo |
 | a contrast helper | `contrast(a, b)`, `luminance(hex)` |
+| a starter's `test/cms.test.js` | `cmsSuite({ file, pages, views, folders })` from `./cms`; the tests of its own sample content stay |
+| a starter's build with and without `config/cms.yaml` | `await expectSameBuildWithout(site, 'config/cms.yaml')` from `./cms` |
 | a starter's `scripts/downscale-photos.js` with its own sharp pipeline | `downscalePhotos({ source, target })` from `./photos`; the folders stay yours |
 
 Where test-utils is stricter than the copies, a red test after the move is a real finding, not a reason to change the options:
@@ -514,12 +575,14 @@ Where test-utils is stricter than the copies, a red test after the move is a rea
 -   `expectCleanBuild` checks the exit codes and stderr as well; the `execFileSync` copies read stdout only, so a plugin's `console.warn` never failed them.
 -   `publishTemplateSuite` runs the refuse case with `--force` and covers `--force` for every plugin; `overrideSuite` with `fallback` requires every `after` class, not just one.
 -   `tokensSuite` checks every page and the stylesheet for every theme; `contractSuite` checks every token value; `pluginClassesSuite` catches an installed patch below the floor.
+-   `cmsSuite` takes the strictest check of the starters' copies: a date must be unquoted and without a time, a `number` whole, a `list` all texts, an entry key a page writes must be declared, and the version is written `1`, not `1.0`, which Nera Pro warns about.
 
-It is looser in three places:
+It is looser in four places:
 
 -   `overrideSuite`'s `minPages` and `couplingSuite`'s `minClasses` are floors, where some copies compared an exact count.
 -   `pluginClassesSuite` accepts an installed patch above the floor, where a copy required the floor exactly.
 -   `listFiles` takes its extensions optionally and returns `/` paths on every platform.
+-   `cmsSuite` accepts a page without a layout when its folder is a declared page type, where the blog starters' copies required a layout on every page; and it does not ask that a page type sits in its `folder` only, as the portfolio starter's copy did.
 
 ## 🧪 Development
 

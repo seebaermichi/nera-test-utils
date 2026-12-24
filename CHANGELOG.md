@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-24
+
+### Added
+
+-   `@nera-static/test-utils/cms` for a starter that ships a `config/cms.yaml`, the editing schema for Nera Pro. `cmsSuite({ file, pages, views, folders, listLayout, stringFields, untypedMappings, markers, title })` registers the checks the starters wrote in their own `test/cms.test.js`: format version 1, the page types against the sample pages and the views, labels, types and entries, and a field of a fitting type for every key a sample page writes. Where the starters' copies read a value differently, the strictest reading counts.
+-   `expectSameBuildWithout(site, file, { root })`, from the same entry point: `nera build` publishes the same files, byte for byte, with and without the file, and no copy of it. Returns the published files; the file is put back, also when the check fails.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added
