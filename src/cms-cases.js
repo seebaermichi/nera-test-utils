@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { splitFrontmatter } from '@nera-static/plugin-utils/frontmatter'
-import { isPlainObject } from '@nera-static/plugin-utils/values'
+import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
 import { isRelative, listFiles } from './files.js'
 import { frontmatter, loadYaml, parseYaml } from './yaml.js'
 
@@ -51,7 +51,6 @@ const EXPECTED_VALUE = {
 }
 
 const json = (value) => JSON.stringify(value)
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
 const isAbsoluteFile = (value) => typeof value === 'string' && path.isAbsolute(value) && fs.existsSync(value) && fs.statSync(value).isFile()
 const isAbsoluteDir = (value) => typeof value === 'string' && path.isAbsolute(value) && fs.existsSync(value) && fs.statSync(value).isDirectory()
 const isPagePath = (value) => isRelative(value) && value.startsWith('pages/') && value.endsWith('.md')
