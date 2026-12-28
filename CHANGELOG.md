@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-28
+
+### Added
+
+-   `cmsSuite` knows the field key `default`, the value a new page starts with in Nera Pro (`@nera-static/validate` 1.18.0), which it reported as unknown. A new case checks it: the value fits the field's type by the rules a sample page's value has to meet, a `date` is a day that exists, and a `list_of_objects` and a field of `untypedMappings` have none.
+
 ## [1.4.1] - 2026-12-24
 
 ### Changed

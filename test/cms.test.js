@@ -26,7 +26,7 @@ page_types:
             title: { label: Title }
             image: { label: Image, type: string, help: "A path, e.g. /images/a.jpg" }
             date: { label: Published on, type: date }
-            draft: { label: Draft, type: boolean }
+            draft: { label: Draft, type: boolean, default: true }
             order: { label: Position, type: number }
             tags: { label: Tags, type: list }
             facts:
@@ -96,6 +96,7 @@ const VIEWS = 'keys every page type'
 const FOLDERS = 'opens new pages'
 const LABELS = 'labels every'
 const ENTRIES = 'gives every list_of_objects'
+const DEFAULTS = 'gives a field only a default'
 const NAMED = 'types the fields'
 const KEYS = 'declares every key'
 
@@ -116,7 +117,7 @@ describe('cmsCases', () => {
             .map((file) => [`pages/${file}`, path.join(options.pages, file)]))
         for (const given of [options, { ...options, pages }]) {
             const cases = cmsCases(given)
-            expect(cases).toHaveLength(8)
+            expect(cases).toHaveLength(9)
             for (const { name, check } of cases) expect(check(), name).toEqual([])
         }
     })
@@ -124,7 +125,7 @@ describe('cmsCases', () => {
     it('leaves out the case of the named fields when the options name none', () => {
         const options = { ...optionsFor(starter()), stringFields: [], untypedMappings: [] }
         const names = cmsCases(options).map(({ name }) => name)
-        expect(names).toHaveLength(7)
+        expect(names).toHaveLength(8)
         expect(names.filter((name) => name.startsWith(NAMED))).toEqual([])
     })
 
@@ -159,6 +160,14 @@ describe('cmsCases', () => {
         ['entries on another type', ENTRIES, cmsWith('type: list_of_objects', 'type: list'), /facts has entries/],
         ['an entry with a field\'s key', ENTRIES, cmsWith('{ label: Label }', '{ label: Label, type: string }'), /entries\.label has the unknown key "type"/],
         ['an entry without a label', ENTRIES, cmsWith('{ label: Label }', '{ help: Text }'), /entries\.label\.label is missing/],
+        ['an entry with a default', ENTRIES, cmsWith('{ label: Label }', '{ label: Label, default: Weight }'), /entries\.label has the unknown key "default"/],
+        ['a boolean default as text', DEFAULTS, cmsWith('default: true', 'default: "true"'), /draft\.default is "true", which does not fit type boolean: expected true or false/],
+        ['an empty default', DEFAULTS, cmsWith('default: true', 'default: '), /draft\.default is null/],
+        ['a default without a type that is no text', DEFAULTS, cmsWith('title: { label: Customer, type: string }', 'title: { label: Customer, default: 3 }'), /title\.default is 3, which does not fit a field without a type/],
+        ['a day that does not exist', DEFAULTS, cmsWith('type: date', 'type: date, default: 2026-02-30'), /date\.default is "2026-02-30".*expected an existing day/],
+        ['a default date with a time', DEFAULTS, cmsWith('type: date', 'type: date, default: 2026-01-02T10:00:00Z'), /does not fit type date/],
+        ['a default on a list of objects', DEFAULTS, cmsWith('type: list_of_objects', 'type: list_of_objects\n                default: []'), /facts has a default, which a list_of_objects cannot have/],
+        ['a default on a mapping', DEFAULTS, cmsWith('label: Hero,', 'label: Hero, default: Hello,'), /hero has a default, which a mapping cannot have/],
         ['an ambiguous text without a type', NAMED, cmsWith('Image, type: string', 'Image'), /image\.type is not set, expected "string"/],
         ['an ambiguous text of one page type', NAMED, cmsWith('Customer, type: string', 'Customer'), /stacks\.title\.type is not set/],
         ['a typed mapping', NAMED, cmsWith('label: Hero,', 'label: Hero, type: string,'), /hero\.type is "string", expected none/],
@@ -181,6 +190,24 @@ describe('cmsCases', () => {
     ])('names %s', (_what, name, files, message) => {
         const problems = problemsOf(name, optionsFor(starter(files)))
         expect(problems).toEqual([expect.stringMatching(message)])
+    })
+
+    it.each([
+        ['type: boolean, default: true', 'type: boolean, default: false'],
+        ['type: string, help', 'type: string, default: /images/a.jpg, help'],
+        ['type: date', 'type: date, default: 2026-12-24'],
+        ['type: number', 'type: number, default: 0'],
+        ['type: list }', 'type: list, default: [news, garden] }'],
+        ['Customer, type: string', 'Customer, type: string, default: ""'],
+    ])('takes a default that fits: %s -> %s', (from, to) => {
+        const options = optionsFor(starter(cmsWith(from, to)))
+        for (const { name, check } of cmsCases(options)) expect(check(), name).toEqual([])
+    })
+
+    it('leaves a default of an unknown type to the case of the types', () => {
+        const options = optionsFor(starter(cmsWith('type: boolean', 'type: bool')))
+        expect(problemsOf(DEFAULTS, options)).toEqual([])
+        expect(problemsOf(LABELS, options)).toHaveLength(1)
     })
 
     it('names a file that types pages by folder only', () => {

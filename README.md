@@ -491,7 +491,7 @@ Writes a copy of every JPEG (`.jpg`, `.jpeg`, any case) in the folder `source` i
 
 ## 📝 A starter's `config/cms.yaml` (`@nera-static/test-utils/cms`)
 
-For a starter that ships a `config/cms.yaml`, the editing schema Nera Pro reads (labels, help texts, field types and a target folder per page type). Nera itself ignores the file.
+For a starter that ships a `config/cms.yaml`, the editing schema Nera Pro reads (labels, help texts, field types, default values and a target folder per page type). Nera itself ignores the file.
 
 ### `cmsSuite(options)`: `describe('config/cms.yaml')`
 
@@ -535,8 +535,9 @@ A page's type is its `layout`, or `folder:` plus its folder (`folder:pages/stack
 4.  `folder` stands exactly where `folders` says, and a page of that type (and of `listLayout`) sits directly in the folder;
 5.  every page type and field has a `label`, a `help` is a text, every key and type is one the format knows, every page type has fields, and none is named `layout` or `lang` (Nera Pro drops those);
 6.  every `list_of_objects` field has labelled `entries`, no other field has any;
-7.  the fields of `stringFields` and `untypedMappings` have the type, or no type, they need (only when one of the two is given);
-8.  every key a sample page writes is a field of its page type, and its value fits: text without a type, an unquoted `YYYY-MM-DD` for `date`, a whole number for `number`, only texts in a `list`, only mappings with declared keys in a `list_of_objects`.
+7.  a `default` fits its field's type by the rules of the last case, and a `date` is a day that exists; a `list_of_objects` and a field of `untypedMappings` have none;
+8.  the fields of `stringFields` and `untypedMappings` have the type, or no type, they need (only when one of the two is given);
+9.  every key a sample page writes is a field of its page type, and its value fits: text without a type, an unquoted `YYYY-MM-DD` for `date`, a whole number for `number`, only texts in a `list`, only mappings with declared keys in a `list_of_objects`.
 
 ### `expectSameBuildWithout(site, file, options = {})` → `Promise<string[]>`
 

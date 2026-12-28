@@ -5,6 +5,7 @@
 // suite only.
 import fs from 'node:fs'
 import path from 'node:path'
+import { toDate } from '@nera-static/plugin-utils/dates'
 import { splitFrontmatter } from '@nera-static/plugin-utils/frontmatter'
 import { isPlainObject, isText } from '@nera-static/plugin-utils/values'
 import { isRelative, listFiles } from './files.js'
@@ -17,7 +18,7 @@ const VERSION_LINE = /^version:[ \t]*(.*?)[ \t]*(?:#.*)?$/m
 // Format version 1. A key outside these lists is a typo, or a flow-mapping
 // value cut at an unquoted comma (`help: a, b` makes `b` a key).
 const PAGE_TYPE_KEYS = ['label', 'folder', 'fields']
-const FIELD_KEYS = ['label', 'help', 'type', 'entries']
+const FIELD_KEYS = ['label', 'help', 'type', 'default', 'entries']
 const ENTRY_KEYS = ['label', 'help']
 const LIST_OF_OBJECTS = 'list_of_objects'
 // Nera's own frontmatter keys: Nera Pro drops a field of that name.
@@ -317,6 +318,32 @@ function declaresEntries(options) {
     return problems
 }
 
+/**
+ * Case: a `default` fits its field's type, by the rules a sample value has to
+ * meet; Nera Pro drops one that does not. A date is text in a config file, so
+ * the text is checked, quoted or not.
+ */
+function declaresDefaults(options) {
+    return fieldsOf(readPageTypes(options)).flatMap(({ name, where, field }) => {
+        if (!isPlainObject(field) || !('default' in field)) return []
+        const isMapping = names(options.untypedMappings, { name, where })
+        if (field.type === LIST_OF_OBJECTS || isMapping) {
+            return [`${where} has a default, which a ${isMapping ? 'mapping' : LIST_OF_OBJECTS} cannot have. Remove it.`]
+        }
+        const type = field.type ?? 'string'
+        // An unknown type is the labels case's problem.
+        if (!TYPES.includes(type)) return []
+        const value = field.default
+        const fits = type === 'date'
+            ? typeof value === 'string' && ISO_DATE.test(value) && toDate(value) !== null
+            : FITS_TYPE[type](value)
+        if (fits) return []
+        const declared = field.type ? `type ${type}` : 'a field without a type (text)'
+        const expected = type === 'date' ? 'an existing day as YYYY-MM-DD' : EXPECTED_VALUE[type]
+        return [`${where}.default is ${json(value)}, which does not fit ${declared}: expected ${expected}.`]
+    })
+}
+
 /** Case: the fields the options name have the type, or no type, they need. */
 function typesNamedFields(options) {
     const fields = fieldsOf(readPageTypes(options))
@@ -398,6 +425,7 @@ export function cmsCases(options) {
         { name: 'opens new pages in the folders given, and only there', check: () => opensNewPages(opts) },
         { name: 'labels every page type and field, with known keys and types only', check: () => labelsEverything(opts) },
         { name: 'gives every list_of_objects field its entries, and no other field', check: () => declaresEntries(opts) },
+        { name: 'gives a field only a default its type can hold', check: () => declaresDefaults(opts) },
         ...(namesFields ? [{ name: 'types the fields a comma or a mapping would mislead', check: () => typesNamedFields(opts) }] : []),
         { name: 'declares every key the sample pages write, with a type its value fits', check: () => declaresEveryKey(opts) },
     ]
