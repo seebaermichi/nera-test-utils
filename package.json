@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/test-utils",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Shared test helpers, test suites and the canonical vitest preset for Nera plugins, themes, starters and tools.",
     "type": "module",
     "exports": {
@@ -55,7 +55,10 @@
     },
     "dependencies": {
         "@nera-static/plugin-utils": "^1.8.0",
-        "cheerio": "^1.2.0"
+        "css-select": "^7.0.0",
+        "domutils": "^4.1.2",
+        "parse5": "^8.1.1",
+        "parse5-htmlparser2-tree-adapter": "^8.0.2"
     },
     "devDependencies": {
         "@nera-static/core": "^4.19.1",

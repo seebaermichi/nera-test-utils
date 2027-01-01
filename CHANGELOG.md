@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2027-01-01
+
+### Changed
+
+-   `$` and `jsonLd` run on `parse5` and `css-select` instead of `cheerio`, whose current release depends on a vulnerable `domutils`. `$` keeps the names and results of cheerio for everything the tests of the Nera repos use; the README lists it. What is not on that list (changing the page beyond `text(value)` and `removeAttr`, `cheerio`'s own selectors such as `:first`) no longer exists.
+
 ## [1.5.0] - 2026-12-28
 
 ### Added

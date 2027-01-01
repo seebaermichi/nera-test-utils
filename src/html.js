@@ -1,12 +1,12 @@
 // Readers for built pages. `countTags`, `tags`, `attr`, `elementByClass` and
 // `stripTags` keep the behaviour of the themes' byte-identical
 // `test/helpers/html.js`: core beautifies its HTML, so attribute-level
-// regular expressions are enough. `$` and `jsonLd` parse with cheerio for
+// regular expressions are enough. `$` and `jsonLd` parse the page for
 // what needs a real parser.
 import fs from 'node:fs'
 import path from 'node:path'
-import * as cheerio from 'cheerio'
 import { listFiles } from './files.js'
+import { load } from './query.js'
 
 /**
  * Every built page below `publicDir`, sorted by path.
@@ -95,12 +95,13 @@ export function elementByClass(html, tag, className) {
 export const stripTags = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()
 
 /**
- * Parse `html` with cheerio.
+ * Parse `html` as a page, to select in it with CSS and read from it. The README
+ * lists what the result can do.
  *
- * @param {string} html
- * @returns {import('cheerio').CheerioAPI}
+ * @param {string | object} html a page, or a node of another one to look into
+ * @returns {Function}
  */
-export const $ = (html) => cheerio.load(html)
+export const $ = (html) => load(html)
 
 /**
  * Every `<script type="application/ld+json">` block of `html`, parsed, in
@@ -111,7 +112,7 @@ export const $ = (html) => cheerio.load(html)
  * @returns {unknown[]}
  */
 export function jsonLd(html) {
-    const doc = cheerio.load(html)
+    const doc = load(html)
     return doc('script[type="application/ld+json"]').toArray().map((script, index) => {
         const text = doc(script).text()
         try {

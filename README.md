@@ -31,7 +31,7 @@ npm install --save-dev @nera-static/nera   # nera(), scaffoldStarter, expectClea
 
 No module imports core, the CLI or sharp when it is loaded: a helper that needs one resolves it on its first call, from where npm installed it beside this package, and names the install command when it is missing. The YAML helpers use **core's own `yaml` package**, so a test parses exactly as the build does.
 
-Two runtime dependencies: [`cheerio`](https://cheerio.js.org/), for `$` and `jsonLd`, because they need a real HTML parser (attributes in any order, nested markup), which the regular-expression readers below deliberately are not; and [`@nera-static/plugin-utils`](https://www.npmjs.com/package/@nera-static/plugin-utils) `^1.8.0`, whose `isPlainObject` and `escapeRegExp` the option checks and suites use, and whose `FRONTMATTER_OPTIONS` and `splitFrontmatter` `frontmatter` uses, so the fleet's generic helpers exist once. An option documented as an object must be a plain one (a literal, parsed YAML or `Object.create(null)`); a `Map` or a class instance throws like any other wrong value.
+Runtime dependencies: [`parse5`](https://parse5.js.org/) and [`css-select`](https://github.com/fb55/css-select) with their companions `parse5-htmlparser2-tree-adapter` and `domutils`, for `$` and `jsonLd`, because they need a real HTML parser (attributes in any order, nested markup), which the regular-expression readers below deliberately are not; and [`@nera-static/plugin-utils`](https://www.npmjs.com/package/@nera-static/plugin-utils) `^1.8.0`, whose `isPlainObject` and `escapeRegExp` the option checks and suites use, and whose `FRONTMATTER_OPTIONS` and `splitFrontmatter` `frontmatter` uses, so the fleet's generic helpers exist once. An option documented as an object must be a plain one (a literal, parsed YAML or `Object.create(null)`); a `Map` or a class instance throws like any other wrong value.
 
 Requires Node.js 22.12.0 or later, like `@nera-static/core`, `@nera-static/nera` and `@nera-static/validate`. ESM only.
 
@@ -194,7 +194,7 @@ Core beautifies the HTML it writes, so the regular-expression readers are enough
 | `attr(attrs, name)` | one attribute's value from such a string, `undefined` when it is missing |
 | `elementByClass(html, tag, className)` | the inner HTML of the first `<tag>` with `className` among its classes (nested tags of the same name included), `undefined` when there is none |
 | `stripTags(html)` | the text: tags removed, whitespace collapsed to single spaces |
-| `$(html)` | `cheerio.load(html)` |
+| `$(html)` | the page, to select in with CSS (since 1.6.0 without `cheerio`, whose names it keeps): `const doc = $(html)`, then `doc(selector)`, `doc(selector, context)`, `doc(node)`, `doc.html()`, `doc.html(selection)`, `doc.text()`, `doc.root()`. A selection has `length`, `get`, `toArray`, `eq`, `first`, `last`, `slice`, `each`, `map`, `filter`, `not`, `is`, `find`, `children`, `parent`, `prev`, `next`, `closest`, `add`, `attr(name)`, `attr()`, `hasClass`, `text`, `html`, and two that change the page: `text(value)` and `removeAttr(name)` |
 | `jsonLd(html)` | every `<script type="application/ld+json">` block, parsed, in document order; a block that is not valid JSON throws with its number and start |
 
 ### Colour contrast

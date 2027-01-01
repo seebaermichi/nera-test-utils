@@ -92,7 +92,7 @@ describe('stripTags', () => {
 })
 
 describe('$', () => {
-    it('parses HTML with cheerio', () => {
+    it('parses HTML, selects with CSS and reads', () => {
         const doc = $(HTML)
 
         expect(doc('html').attr('lang')).toBe('en')
