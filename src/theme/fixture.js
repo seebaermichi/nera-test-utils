@@ -4,9 +4,11 @@
 //
 // A mirror is a fresh temp dir holding symlinks to the repo's `views/`,
 // `assets/`, `config/`, `package.json` and `node_modules/` and a copy of the
-// fixture at the same relative path (`test/site` by default), so the
-// fixture's `theme: ../..` and its plugin lookups resolve exactly as in the
-// repo, and the fixture's own `public/` is never touched.
+// fixture at the same relative path (`test/site` by default), so its plugin
+// lookups resolve exactly as in the repo, and the fixture's own `public/` is
+// never touched. The fixture names the theme by path (`theme: ../..`), which
+// `nera validate` refuses as a folder outside the site, so the copy uses the
+// theme as a real site does: as an installed package.
 import fs from 'node:fs'
 import path from 'node:path'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
@@ -41,9 +43,36 @@ function fixtureDir(helper, root, fixture) {
     return dir
 }
 
+// The `theme:` line of config/app.yaml, quoted or not, with its comment kept.
+const THEME_LINE = /^(theme:[ \t]*)(['"]?)(\.[^'"#\s]*)\2(?=[ \t]*(?:#.*)?$)/m
+
+// Where the copied site's `theme:` is the repo itself by path, link the repo
+// into the site's node_modules and name the package instead. Only a scoped
+// name can be used verbatim in `theme:`; any other fixture stays as it is.
+function installTheme(root, source, site) {
+    const appFile = path.join(site, 'config', 'app.yaml')
+    const manifest = path.join(root, 'package.json')
+    if (!fs.existsSync(appFile) || !fs.existsSync(manifest)) return
+    const text = fs.readFileSync(appFile, 'utf-8')
+    const spec = THEME_LINE.exec(text)?.[3]
+    if (spec === undefined || path.resolve(source, spec) !== path.resolve(root)) return
+    const { name } = JSON.parse(fs.readFileSync(manifest, 'utf-8'))
+    if (typeof name !== 'string' || !/^@[\w.-]+\/[\w.-]+$/.test(name)) return
+
+    const link = path.join(site, 'node_modules', name)
+    fs.mkdirSync(path.dirname(link), { recursive: true })
+    fs.symlinkSync(root, link, 'dir')
+    fs.writeFileSync(appFile, text.replace(THEME_LINE, (line, key) => `${key}'${name}'`))
+}
+
 /**
  * Copy the theme's fixture site into a fresh temp mirror of the repo, then
  * let `mutate(site)` change the copy.
+ *
+ * A fixture whose `theme:` is the repo by path (`../..`) gets the theme as an
+ * installed package in the copy, before `mutate`: `node_modules/<name>` links
+ * to the repo and `theme:` holds the repo's package name, so `nera validate`
+ * sees no folder outside the site.
  *
  * Not copied: the fixture's `public/` and `node_modules/`, plugin-search's
  * `theme/assets/search-index*.json` and, unless `cache` is set, the
@@ -84,6 +113,7 @@ export function mirrorFixture({ root, name, mutate, fixture = 'test/site', cache
             return !NOT_COPIED.has(rel[0]) && !SEARCH_INDEX.test(rel.join('/'))
         },
     })
+    installTheme(root, source, site)
     if (mutate) {
         // A mutate that fails leaves no mirror behind, also in a globalSetup.
         try {

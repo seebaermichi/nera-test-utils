@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2027-01-01
+
+### Added
+
+-   `STRICT_VALIDATE` turns on the four link rules of `@nera-static/validate` 1.17.0: `link-broken`, `link-anchor`, `link-image` and `link-language`. A site with a finding of these rules already failed `expectCleanBuild` with that validator, as a warning.
+
+### Changed
+
+-   `mirrorFixture`, `buildVariants` and `themeGlobalSetup` install the theme as a package in the copied fixture when its `theme:` is the repo by path (`../..`): `node_modules/<package name>` links to the repo and `theme:` holds that name. `nera validate` refuses a theme folder outside the site since `@nera-static/validate` 1.13.0 (`path-outside-root`), so every theme's "validates clean" test failed with a current CLI. The fixture itself is not changed. `app.theme.package` is the theme's name in these builds, no longer `null`.
+
 ## [1.6.0] - 2027-01-01
 
 ### Changed

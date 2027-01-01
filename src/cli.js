@@ -12,7 +12,7 @@ const STRICT_RULES = Object.freeze([
     'a11y-duplicate-id', 'a11y-viewport-zoom', 'a11y-link-lang', 'a11y-target-blank',
     'a11y-reduced-motion', 'privacy-third-party', 'privacy-consent-leak', 'privacy-insecure',
     'privacy-storage', 'legal-imprint-link', 'legal-privacy-link', 'legal-outdated-law',
-    'seo-jsonld',
+    'seo-jsonld', 'link-broken', 'link-anchor', 'link-image', 'link-language',
 ])
 
 /**

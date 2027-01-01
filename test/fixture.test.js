@@ -36,7 +36,7 @@ const CACHE_PLUGIN = [
 // leaves there (public/, node_modules/, the cache, a search index).
 function themeRepo(extra = {}) {
     const root = writeFiles(tempDir('nera-fixture-repo-'), {
-        'package.json': JSON.stringify({ name: 'theme-probe', version: '1.0.0', type: 'module' }),
+        'package.json': JSON.stringify({ name: '@nera-static/theme-probe', version: '1.0.0', type: 'module' }),
         'views/layouts/layout.pug': LAYOUT,
         'assets/css/theme.css': 'body { margin: 0; }\n',
         'test/site/package.json': JSON.stringify({ name: 'fixture', private: true, type: 'module' }),
@@ -60,6 +60,8 @@ const withCachePlugin = () =>
         'test/site/plugins/cache/index.js': CACHE_PLUGIN,
     })
 
+const appYaml = (site) => fs.readFileSync(path.join(site, 'config/app.yaml'), 'utf-8')
+
 const lines = (file) => fs.readFileSync(file, 'utf-8').trim().split('\n')
 
 describe('mirrorFixture', () => {
@@ -75,7 +77,41 @@ describe('mirrorFixture', () => {
         }
         // The repo has no config/: nothing to link.
         expect(fs.existsSync(path.join(base, 'config'))).toBe(false)
-        expect(listFiles(site)).toEqual(['config/app.yaml', 'package.json', 'pages/index.md', 'theme/assets/keep.json'])
+        expect(listFiles(site).filter((file) => !file.startsWith('node_modules/'))).toEqual(
+            ['config/app.yaml', 'package.json', 'pages/index.md', 'theme/assets/keep.json'],
+        )
+    })
+
+    it('installs the theme as a package when the fixture names the repo by path', () => {
+        const root = themeRepo()
+
+        const { site } = mirrorFixture({ root, name: 'package' })
+
+        expect(fs.readlinkSync(path.join(site, 'node_modules/@nera-static/theme-probe'))).toBe(root)
+        expect(appYaml(site)).toBe('name: Probe\nlang: en\ntheme: \'@nera-static/theme-probe\'\n')
+        expect(appYaml(path.join(root, 'test/site'))).toBe('name: Probe\nlang: en\ntheme: ../..\n')
+    })
+
+    it('reads a quoted theme path and keeps the comment behind it', () => {
+        const root = themeRepo({ 'test/site/config/app.yaml': 'theme: "../../" # by path\nname: Probe\n' })
+
+        const { site } = mirrorFixture({ root, name: 'quoted' })
+
+        expect(appYaml(site)).toBe('theme: \'@nera-static/theme-probe\' # by path\nname: Probe\n')
+    })
+
+    it.each([
+        ['another theme', 'theme: blog\n', '@nera-static/theme-probe'],
+        ['a folder in the site', 'theme: ./themes/own\n', '@nera-static/theme-probe'],
+        ['no theme', 'name: Probe\n', '@nera-static/theme-probe'],
+        ['a repo whose name is not scoped', 'theme: ../..\n', 'theme-probe'],
+    ])('leaves a fixture with %s as it is', (_, app, name) => {
+        const root = themeRepo({ 'package.json': JSON.stringify({ name }), 'test/site/config/app.yaml': app })
+
+        const { site } = mirrorFixture({ root, name: 'asis' })
+
+        expect(appYaml(site)).toBe(app)
+        expect(fs.existsSync(path.join(site, 'node_modules'))).toBe(false)
     })
 
     it('copies the cache when asked to', () => {
@@ -91,8 +127,8 @@ describe('mirrorFixture', () => {
         const { site } = mirrorFixture({ root, name: 'sub', mutate })
 
         expect(mutate).toHaveBeenCalledWith(site)
-        expect(fs.readFileSync(path.join(site, 'config/app.yaml'), 'utf-8')).toBe('name: Probe\nlang: en\ntheme: ../..\n\nbase_path: /sub\n')
-        expect(fs.readFileSync(path.join(root, 'test/site/config/app.yaml'), 'utf-8')).toBe('name: Probe\nlang: en\ntheme: ../..\n')
+        expect(appYaml(site)).toBe('name: Probe\nlang: en\ntheme: \'@nera-static/theme-probe\'\n\nbase_path: /sub\n')
+        expect(appYaml(path.join(root, 'test/site'))).toBe('name: Probe\nlang: en\ntheme: ../..\n')
     })
 
     it('mirrors a fixture at another path', () => {
